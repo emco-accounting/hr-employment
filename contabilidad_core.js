@@ -7,10 +7,12 @@
 import {
   collection,
   addDoc,
+  doc,
   getDocs,
   query,
   where,
   orderBy,
+  writeBatch,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -63,8 +65,15 @@ export const CATALOGO_CUENTAS = {
 // Redondeo bancario exacto a 2 decimales
 const r2 = (num) => Math.round((Number(num || 0) + Number.EPSILON) * 100) / 100;
 
+function getFechaLocalISO(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 // ============================================================================
-// 2. NÚCLEO DE PARTIDA DOBLE (EMISOR DE PÓLIZAS BLINDADO)
+// 2. NÚCLEO DE PARTIDA DOBLE (EMISOR Y ANULACIÓN DE PÓLIZAS BLINDADO)
 // ============================================================================
 export async function emitirPolizaContable(db, {
   company_id,
@@ -116,7 +125,7 @@ export async function emitirPolizaContable(db, {
     );
   }
 
-  const fechaStr = fecha || new Date().toISOString().split("T")[0];
+  const fechaStr = fecha || getFechaLocalISO();
   const periodo = fechaStr.substring(0, 7);
   const folio = `POL-${periodo.replace("-", "")}-${Date.now().toString().slice(-5)}`;
 
@@ -138,6 +147,80 @@ export async function emitirPolizaContable(db, {
 
   const docRef = await addDoc(collection(db, "accounting_ledger"), polizaDoc);
   return { id: docRef.id, ...polizaDoc };
+}
+
+/**
+ * ANULACIÓN AUTOMÁTICA EN CASCADA DE PÓLIZAS POR DOCUMENTO DE ORIGEN
+ * Debe invocarse siempre al eliminar/cancelar un registro en CxC, CxP, Caja Chica, Otros Ingresos o Nómina.
+ */
+export async function anularPolizasPorOrigen(db, {
+  company_id = "",
+  origen_doc_id,
+  origen_modulos = [], // Opcional: filtrar por módulos específicos ej. ["CXC", "CXC_COMISION", "CXC_COBRO"]
+  motivo = "Eliminación de comprobante en módulo operativo",
+  user_uid = "SYSTEM"
+}) {
+  if (!origen_doc_id) return { canceladas: 0 };
+
+  const colRef = collection(db, "accounting_ledger");
+  const condiciones = [
+    where("origen_doc_id", "==", origen_doc_id),
+    where("estatus", "==", "VIGENTE")
+  ];
+  if (company_id) {
+    condiciones.push(where("company_id", "==", company_id));
+  }
+
+  const snap = await getDocs(query(colRef, ...condiciones));
+  if (snap.empty) return { canceladas: 0 };
+
+  const batch = writeBatch(db);
+  let count = 0;
+
+  snap.forEach((docSnap) => {
+    const data = docSnap.data();
+    if (Array.isArray(origen_modulos) && origen_modulos.length > 0) {
+      if (!origen_modulos.includes(data.origen_modulo)) return;
+    }
+    batch.update(docSnap.ref, {
+      estatus: "CANCELADA",
+      motivo_cancelacion: motivo,
+      cancelada_por: user_uid,
+      cancelada_at: serverTimestamp()
+    });
+    count++;
+  });
+
+  if (count > 0) {
+    await batch.commit();
+  }
+
+  return { canceladas: count };
+}
+
+/**
+ * ANULACIÓN DIRECTA POR ID DE PÓLIZA EN accounting_ledger
+ */
+export async function anularPolizasPorIds(db, {
+  poliza_ids = [],
+  motivo = "Saneamiento de póliza sin comprobante origen",
+  user_uid = "SYSTEM"
+}) {
+  const idsValidos = (poliza_ids || []).filter(Boolean);
+  if (idsValidos.length === 0) return { canceladas: 0 };
+
+  const batch = writeBatch(db);
+  idsValidos.forEach((id) => {
+    batch.update(doc(db, "accounting_ledger", id), {
+      estatus: "CANCELADA",
+      motivo_cancelacion: motivo,
+      cancelada_por: user_uid,
+      cancelada_at: serverTimestamp()
+    });
+  });
+
+  await batch.commit();
+  return { canceladas: idsValidos.length };
 }
 
 // ============================================================================
@@ -469,13 +552,27 @@ export async function generarEstadosFinancieros(db, company_id, fechaInicio, fec
     const enPeriodoPL = (!fechaInicio || poliza.fecha >= fechaInicio) && (!fechaCorte || poliza.fecha <= fechaCorte);
 
     (poliza.movimientos || []).forEach((mov) => {
+      if (!saldosBalance[mov.cuenta]) {
+        saldosBalance[mov.cuenta] = {
+          codigo: mov.cuenta,
+          nombre: mov.nombre || `Cuenta No Catalogada (${mov.cuenta})`,
+          tipo: mov.tipo || "ACTIVO",
+          subtipo: "CIRCULANTE",
+          naturaleza: "DEUDORA",
+          debe: 0,
+          haber: 0,
+          saldo: 0
+        };
+      }
       const cta = saldosBalance[mov.cuenta];
-      if (!cta) return;
 
       cta.debe = r2(cta.debe + mov.debe);
       cta.haber = r2(cta.haber + mov.haber);
 
       if (enPeriodoPL && ["INGRESO", "COSTO", "GASTO"].includes(cta.tipo)) {
+        if (!saldosResultados[mov.cuenta]) {
+          saldosResultados[mov.cuenta] = { ...cta, debe: 0, haber: 0, saldo: 0 };
+        }
         saldosResultados[mov.cuenta].debe = r2(saldosResultados[mov.cuenta].debe + mov.debe);
         saldosResultados[mov.cuenta].haber = r2(saldosResultados[mov.cuenta].haber + mov.haber);
       }

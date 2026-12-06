@@ -1198,7 +1198,7 @@
     };
 
     // =========================================================================
-    // AUDITORÍA Y SANEAMIENTO DE PÓLIZAS HUÉRFANAS (BORRADAS EN CXC / CXP / CAJA)
+    // AUDITORÍA Y SANEAMIENTO DE PÓLIZAS HUÉRFANAS (COLECCIONES EXACTAS EMCO)
     // =========================================================================
     window.abrirAuditoriaHuerfanas = async () => {
       document.getElementById("modal-huerfanas").classList.remove("hidden");
@@ -1207,21 +1207,20 @@
       const res = document.getElementById("huerfanas-resumen");
       const btnAll = document.getElementById("btn-anular-todas-huerfanas");
 
-      tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400 font-mono">Escaneando documentos en CxC, CxP, Caja Chica y Otros Ingresos...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400 font-mono">Escaneando accounts_receivable, accounts_payable, petty_cash_ledger y colecciones operativas...</td></tr>`;
       btnAll.disabled = true;
       polizasHuerfanasDetectadas = [];
 
       try {
-        // Cargar IDs existentes de todas las colecciones operativas posibles en emco-accounting
+        // Colecciones operativas exactas de emco-accounting
         const coleccionesOperativas = [
-          "cxc_invoices",
-          "cxc_ledger",
-          "cxp_expenses",
-          "cxp_ledger",
-          "expenses",
+          "accounts_receivable",
+          "accounts_payable",
           "petty_cash_ledger",
           "other_incomes",
           "otros_ingresos",
+          "expenses",
+          "control_gastos",
           "fixed_assets",
           "activos_fijos",
           "payroll_runs",
@@ -1235,7 +1234,7 @@
               const s = await getDocs(collection(db, colName));
               s.forEach((d) => idsVivos.add(d.id));
             } catch (_) {
-              // Ignorar si alguna colección no existe o no tiene permisos
+              // Ignorar si alguna colección opcional aún no tiene documentos
             }
           })
         );
@@ -1246,6 +1245,7 @@
           "CXC_COMISION",
           "CXC_COBRO",
           "CXP",
+          "CXP_PAGO",
           "CXP_COMISION",
           "CONTROL_GASTOS",
           "CAJA_CHICA",

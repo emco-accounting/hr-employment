@@ -165,6 +165,7 @@
       getFirestore, collection, addDoc, deleteDoc, doc, getDoc, getDocs, 
       query, where, orderBy, onSnapshot, serverTimestamp 
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { anularPolizasPorOrigen } from "./contabilidad_core.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDg3sOINhPnnBsNQVkIFweGA0dTHTqTGeM",
@@ -180,6 +181,8 @@
     const auth = getAuth(app);
     const db = getFirestore(app, "emco-accounting");
 
+    const GEMINI_API_KEY = "AQ.Ab8RN6JNFAvDTl_O6CDRQRzfs4yUUAgArZ4SPYAmomw_Jh0D3g";
+
     const EMPRESAS = {
       "cesar_gonzalez": {
         name: "Cesar Geovanni Gonzalez Contreras",
@@ -191,6 +194,11 @@
         short: "HR EMPLOYMENT",
         badgeColor: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
       }
+    };
+
+    const fechaLocalHoy = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     };
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -314,7 +322,7 @@
       const iconEl = document.getElementById('header-mod-icon');
       iconEl.className = `ph-bold ${schema.icon || 'ph-cube'} text-indigo-400`;
 
-      // CASO MÓDULO AUTÓNOMO: INYECCIÓN CON CONTEXTO COMPLETO
+      // CASO MÓDULO AUTÓNOMO: INYECCIÓN CON CONTEXTO Y CLAVE IA HOMOLOGADA
       if (schema.is_standalone) {
         document.getElementById('dynamic-kpis-container').classList.add('hidden');
         document.getElementById('filter-controls-container').classList.add('hidden');
@@ -338,11 +346,14 @@
               window.EMPRESA_ACTIVA = "${empresaId}";
               window.COMPANY_ID = "${empresaId}";
               window.COMPANY_NAME = "${empInfo.name.replace(/"/g, '\\"')}";
+              window.GEMINI_API_KEY = "${GEMINI_API_KEY}";
               window.CONTACORE_CONTEXT = {
                 company_id: "${empresaId}",
                 company_name: "${empInfo.name.replace(/"/g, '\\"')}",
                 user_email: "${currentUser?.email || 'admin'}",
-                user_role: "${currentUser?.role_id || 'OPERADOR'}"
+                user_role: "${currentUser?.role_id || 'OPERADOR'}",
+                gemini_api_key: "${GEMINI_API_KEY}",
+                gemini_models: ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
               };
               localStorage.setItem("active_company_id", "${empresaId}");
               sessionStorage.setItem("active_company_id", "${empresaId}");
@@ -398,7 +409,7 @@
           `;
         } else if (f.type === 'date') {
           inputMarkup = `
-            <input type="date" id="dyn_input_${f.key}" ${f.required ? 'required' : ''} 
+            <input type="date" id="dyn_input_${f.key}" ${f.required ? 'required' : ''} value="${fechaLocalHoy()}"
               class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-indigo-500 font-mono text-xs">
           `;
         } else if (f.type === 'textarea') {
@@ -529,7 +540,6 @@
       if (!show) document.getElementById('form-dynamic-record').reset();
     };
 
-    // GUARDAR REGISTRO CON HOMOLOGACIÓN CONTABLE
     document.getElementById('form-dynamic-record').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('btn-submit-record');
@@ -552,7 +562,6 @@
             const safeNum = (!isNaN(rawVal) && isFinite(rawVal)) ? rawVal : 0;
             payload[f.key] = safeNum;
             
-            // Homologación universal para alimentar el Tablero Gerencial
             if (['monto', 'total', 'monto_total', 'importe', 'gasto', 'ingreso'].includes(f.key.toLowerCase())) {
               payload['monto'] = safeNum;
               payload['total'] = safeNum;
@@ -579,6 +588,12 @@
     window.eliminarRegistro = async (id) => {
       if (confirm(`¿Confirmas la eliminación permanente de este registro en ${schema.title}?`)) {
         try {
+          await anularPolizasPorOrigen(db, {
+            company_id: empresaId,
+            origen_doc_id: id,
+            motivo: `Eliminación de registro en módulo dinámico ${slug}`,
+            user_uid: auth.currentUser?.uid || "SYSTEM"
+          }).catch(() => {});
           await deleteDoc(doc(db, slug, id));
           await logAudit("DYNAMIC_RECORD_DELETED", { module_slug: slug, doc_id: id }, slug);
         } catch (err) {
@@ -610,7 +625,7 @@
       const wb = XLSX.utils.book_new();
       const sheetName = slug.substring(0, 31);
       XLSX.utils.book_append_sheet(wb, ws, sheetName);
-      XLSX.writeFile(wb, `${slug}_${empresaId}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.writeFile(wb, `${slug}_${empresaId}_${fechaLocalHoy()}.xlsx`);
     };
   </script>
 </body>

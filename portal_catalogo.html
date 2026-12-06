@@ -77,7 +77,7 @@
   <!-- CUERPO PRINCIPAL DEL CATÁLOGO -->
   <main class="flex-1 max-w-7xl w-full mx-auto p-8 space-y-8 overflow-y-auto">
 
-    <!-- SECCIÓN 1: NÚCLEO FINANCIERO Y GOBERNANZA TRANSVERSAL -->
+    <!-- SECCIÓN 1: NÚCLEO FINANCIERO Y GOBERNANZA TRANSVERSAL (ESTÁTICOS GITHUB) -->
     <section class="space-y-4">
       <div class="flex justify-between items-center border-b border-slate-800 pb-2">
         <div>
@@ -314,21 +314,21 @@
       </div>
     </section>
 
-    <!-- SECCIÓN 2: MÓDULOS DINÁMICOS & EXTERNOS -->
+    <!-- SECCIÓN 2: MÓDULOS DINÁMICOS (CAJA CHICA, ESTADOS FINANCIEROS Y EXTENSIONES EN CALIENTE) -->
     <section class="space-y-4">
       <div class="flex justify-between items-center border-b border-slate-800 pb-2">
         <div>
           <h3 class="text-sm font-bold text-white uppercase tracking-wider font-mono flex items-center gap-2">
             <i class="ph-bold ph-cube text-emerald-400"></i> Módulos Dinámicos & Creados en Caliente
           </h3>
-          <span class="text-xs text-slate-400">Esquemas y extensiones de código inyectados para esta razón social</span>
+          <span class="text-xs text-slate-400">Caja Chica, Estados Financieros y extensiones dinámicas en tiempo real para esta razón social</span>
         </div>
         <span id="counter-dynamic-modules" class="text-xs font-mono text-slate-500">Cargando...</span>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="dynamic-modules-container">
         <div class="p-8 text-center text-slate-500 font-mono text-xs col-span-full border border-slate-800/80 rounded-2xl bg-slate-900/30">
-          Sincronizando módulos creados desde ContaCore Studio...
+          Sincronizando módulos dinámicos desde Firestore...
         </div>
       </div>
     </section>
@@ -457,6 +457,9 @@
 
     window.cambiarEmpresaActiva = (empId) => {
       activeCompanyId = empId;
+      const url = new URL(window.location.href);
+      url.searchParams.set("empresa", empId);
+      window.history.replaceState({}, "", url);
       actualizarContextoEmpresa();
       renderDynamicModules();
     };
@@ -478,7 +481,7 @@
       document.getElementById("btn-nav-cxp").href = `${emp.cxp_file}${q}`;
       document.getElementById("btn-nav-otros-ingresos").href = `otros_ingresos.html${q}`;
       document.getElementById("btn-nav-control-gastos").href = `control_gastos.html${q}`;
-      document.getElementById("btn-nav-prenomina").href = `prenomina.html${q}`;
+      document.getElementById("btn-nav-prenomina").href = `prenominas.html${q}`;
       document.getElementById("btn-nav-nomina").href = `nomina.html${q}`;
       document.getElementById("btn-nav-assets").href = `${emp.assets_file}${q}`;
       document.getElementById("btn-nav-gerencial").href = `modulo_gerencial.html${q}`;
@@ -544,7 +547,8 @@
     function initDynamicModulesStream() {
       if (unsubscribeDynamicModules) unsubscribeDynamicModules();
 
-      const coreSlugs = new Set(["otros_ingresos", "control_gastos", "prenomina", "nomina"]);
+      // Solo se excluyen los slugs que tienen tarjeta fija en GitHub
+      const coreSlugs = new Set(["otros_ingresos", "control_gastos", "prenomina", "prenominas", "nomina"]);
 
       unsubscribeDynamicModules = onSnapshot(collection(db, "system_modules"), (snap) => {
         cachedModules = [];

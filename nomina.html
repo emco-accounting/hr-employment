@@ -46,7 +46,7 @@
         <div class="pt-2 border-t border-slate-800/60 my-2"></div>
         <div class="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-slate-500">Capital Humano & Nómina</div>
 
-        <a href="prenomina.html" id="link-prenomina" class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
+        <a href="prenominas.html" id="link-prenomina" class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
           <div class="flex items-center gap-3">
             <i class="ph-bold ph-calculator text-lg text-cyan-400"></i>
             <span>Pre-Nómina</span>
@@ -65,6 +65,10 @@
         <div class="pt-2 border-t border-slate-800/60 my-2"></div>
         <div class="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-slate-500">Operación & Dirección</div>
 
+        <a href="caja_chica.html" id="link-caja-chica" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
+          <i class="ph-bold ph-vault text-lg text-amber-400"></i>
+          <span>Caja Chica</span>
+        </a>
         <a href="otros_ingresos.html" id="link-otros-ingresos" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
           <i class="ph-bold ph-coins text-lg text-teal-400"></i>
           <span>Otros Ingresos</span>
@@ -73,9 +77,9 @@
           <i class="ph-bold ph-receipt text-lg text-rose-400"></i>
           <span>Control de Gastos</span>
         </a>
-        <a href="modulo_gerencial.html" id="link-gerencial" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
-          <i class="ph-bold ph-chart-polar text-lg text-purple-400"></i>
-          <span>Tablero Gerencial</span>
+        <a href="estados_financieros.html" id="link-estados" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
+          <i class="ph-bold ph-scales text-lg text-indigo-400"></i>
+          <span>Estados Financieros</span>
         </a>
       </nav>
     </div>
@@ -97,9 +101,9 @@
     <header class="bg-slate-900/70 border-b border-slate-800/80 px-8 py-4 flex flex-wrap justify-between items-center gap-4 sticky top-0 z-10 backdrop-blur-md">
       <div>
         <h2 class="text-xl font-bold text-white tracking-tight">Nómina Oficial y Contabilización</h2>
-        <span class="text-xs text-slate-400 font-mono">Provisión contable (601.07 / 501.01 vs 201.03 / 213.01) y dispersión bancaria (102.01)</span>
+        <span class="text-xs text-slate-400 font-mono">Provisión contable (601.07 / 501.01 vs 201.03 / 213.01) y dispersión bancaria/caja (102.01 / 101.01)</span>
       </div>
-      <a href="prenomina.html" id="btn-ir-prenomina" class="bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2">
+      <a href="prenominas.html" id="btn-ir-prenomina" class="bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2">
         <i class="ph-bold ph-calculator"></i> Gestionar Pre-Nóminas
       </a>
     </header>
@@ -273,10 +277,10 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, updateDoc, doc, getDoc, query, where, orderBy,
+      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, query, where, orderBy,
       onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-    import { polizaProvisionNomina, polizaPagoNomina } from "./contabilidad_core.js";
+    import { polizaProvisionNomina, polizaPagoNomina, anularPolizasPorOrigen } from "./contabilidad_core.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDg3sOINhPnnBsNQVkIFweGA0dTHTqTGeM",
@@ -305,16 +309,21 @@
 
     const fmtMXN = (v) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(v || 0));
     const r2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+    const fechaLocalHoy = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
 
     function syncNavLinks() {
       const q = `?empresa=${encodeURIComponent(activeCompanyId)}`;
       document.getElementById("link-back-portal").href = `portal_catalogo.html${q}`;
-      document.getElementById("link-prenomina").href = `prenomina.html${q}`;
-      document.getElementById("btn-ir-prenomina").href = `prenomina.html${q}`;
+      document.getElementById("link-prenomina").href = `prenominas.html${q}`;
+      document.getElementById("btn-ir-prenomina").href = `prenominas.html${q}`;
       document.getElementById("link-nomina").href = `nomina.html${q}`;
+      document.getElementById("link-caja-chica").href = `caja_chica.html${q}`;
       document.getElementById("link-otros-ingresos").href = `otros_ingresos.html${q}`;
       document.getElementById("link-control-gastos").href = `control_gastos.html${q}`;
-      document.getElementById("link-gerencial").href = `modulo_gerencial.html${q}`;
+      document.getElementById("link-estados").href = `estados_financieros.html${q}`;
 
       document.getElementById("active-tenant-tag").innerText = activeCompanyId === "hr_employment" ? "HR Employment" : "Cesar Geovanni";
       document.getElementById("btn-tenant-cg").className = activeCompanyId === "cesar_gonzalez"
@@ -467,7 +476,7 @@
       document.getElementById("prov-bruto-op").innerText = fmtMXN(brutoOp);
       document.getElementById("prov-retenciones").innerText = fmtMXN(lote.total_retenciones);
       document.getElementById("prov-neto").innerText = fmtMXN(lote.total_neto);
-      document.getElementById("prov-fecha").value = lote.fecha_pago || new Date().toISOString().split("T")[0];
+      document.getElementById("prov-fecha").value = lote.fecha_pago || fechaLocalHoy();
       document.getElementById("prov-carga-patronal").value = "0";
 
       document.getElementById("modal-provision").classList.remove("hidden");
@@ -502,7 +511,6 @@
           }
         });
 
-        // 1. Crear registro oficial en colección nominas
         const nominaRef = await addDoc(collection(db, "nominas"), {
           company_id: activeCompanyId,
           prenomina_id: lote.id,
@@ -521,7 +529,6 @@
           created_at: serverTimestamp()
         });
 
-        // 2. Disparar Póliza de Provisión en ContaCore (accounting_ledger)
         const poliza = await polizaProvisionNomina(db, {
           company_id: activeCompanyId,
           fecha,
@@ -535,7 +542,6 @@
           user_uid: currentUser?.email || "SYSTEM"
         });
 
-        // 3. Vincular folio de póliza y marcar pre-nómina como PROCESADA_NOMINA
         await updateDoc(nominaRef, {
           poliza_provision_id: poliza.id,
           poliza_provision_folio: poliza.poliza_folio
@@ -564,7 +570,7 @@
     });
 
     // =========================================================================
-    // TABLA DE NÓMINAS OFICIALES & DISPERSIÓN
+    // TABLA DE NÓMINAS OFICIALES, DISPERSIÓN Y ANULACIÓN EN CASCADA
     // =========================================================================
     function renderTablaNominas() {
       const tbody = document.getElementById("tabla-nominas-body");
@@ -594,18 +600,51 @@
             <td class="py-3 px-4 text-right font-mono text-indigo-300">${fmtMXN(n.carga_patronal)}</td>
             <td class="py-3 px-4 text-right font-mono font-bold text-emerald-400">${fmtMXN(n.total_neto)}</td>
             <td class="py-3 px-4 text-center">${badgePago}</td>
-            <td class="py-3 px-4 text-center space-x-1">
+            <td class="py-3 px-4 text-center space-x-1 whitespace-nowrap">
               ${!esPagada
                 ? `<button onclick="abrirModalDispersion('${n.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-semibold transition">Dispersar</button>`
                 : ""}
               <button onclick="exportarLayoutCSV('${n.id}')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 font-mono transition" title="Descargar Layout CSV">
                 CSV
               </button>
+              <button onclick="anularYEliminarNomina('${n.id}')" class="px-2 py-1 text-slate-400 hover:text-rose-400 transition" title="Anular Pólizas y Reversar Nómina">
+                <i class="ph ph-trash text-sm"></i>
+              </button>
             </td>
           </tr>
         `;
       }).join("");
     }
+
+    window.anularYEliminarNomina = async (nominaId) => {
+      const nom = nominasCache.find((n) => n.id === nominaId);
+      if (!nom) return;
+
+      const ok = confirm(`¿Anular las pólizas contables de la nómina "${nom.periodo_label}" y devolver la pre-nómina a estado APROBADA?`);
+      if (!ok) return;
+
+      try {
+        const res = await anularPolizasPorOrigen(db, {
+          company_id: activeCompanyId,
+          origen_doc_id: nominaId,
+          motivo: `Cancelación de nómina ${nom.periodo_label}`,
+          user_uid: currentUser?.email || "SYSTEM"
+        });
+
+        if (nom.prenomina_id) {
+          await updateDoc(doc(db, "pre_nominas", nom.prenomina_id), {
+            estatus: "APROBADA",
+            nomina_id: "",
+            updated_at: serverTimestamp()
+          }).catch(() => {});
+        }
+
+        await deleteDoc(doc(db, "nominas", nominaId));
+        await logAudit("NOMINA_ANULADA_REVERSADA", { nominaId, periodo: nom.periodo_label, polizas_anuladas: res.canceladas });
+      } catch (err) {
+        alert("Error al anular nómina: " + err.message);
+      }
+    };
 
     window.abrirModalDispersion = (nominaId) => {
       const nom = nominasCache.find((n) => n.id === nominaId);
@@ -614,7 +653,7 @@
       document.getElementById("disp-nomina-id").value = nom.id;
       document.getElementById("disp-periodo").innerText = nom.periodo_label;
       document.getElementById("disp-monto").innerText = fmtMXN(nom.total_neto);
-      document.getElementById("disp-fecha").value = new Date().toISOString().split("T")[0];
+      document.getElementById("disp-fecha").value = fechaLocalHoy();
       document.getElementById("modal-dispersion").classList.remove("hidden");
     };
 
@@ -635,13 +674,14 @@
 
         const fecha = document.getElementById("disp-fecha").value;
         const fuente_pago = document.getElementById("disp-fuente").value;
+        const montoDisp = r2(nom.total_neto);
 
         const polizaPago = await polizaPagoNomina(db, {
           company_id: activeCompanyId,
           fecha,
           nomina_id: nom.id,
           periodo_label: nom.periodo_label,
-          monto_dispersado: r2(nom.total_neto),
+          monto_dispersado: montoDisp,
           fuente_pago,
           user_uid: currentUser?.email || "SYSTEM"
         });
@@ -658,7 +698,7 @@
         await logAudit("NOMINA_DISPERSADA", {
           nominaId: nom.id,
           poliza_pago_folio: polizaPago.poliza_folio,
-          monto: nom.total_neto,
+          monto: montoDisp,
           fuente_pago
         });
 

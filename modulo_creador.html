@@ -87,7 +87,7 @@
           <span class="text-[10px] bg-orange-500/10 text-orange-400 px-2 py-0.5 rounded font-mono">Core</span>
         </a>
 
-        <a href="prenomina.html" id="link-prenomina" class="w-full flex items-center justify-between px-4 py-2 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
+        <a href="prenominas.html" id="link-prenomina" class="w-full flex items-center justify-between px-4 py-2 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
           <div class="flex items-center gap-3">
             <i class="ph-bold ph-calculator text-base text-cyan-400"></i>
             <span>Pre-Nómina</span>
@@ -164,7 +164,7 @@
               <option value="portal_catalogo.html">portal_catalogo.html (Catálogo Maestro)</option>
               <option value="otros_ingresos.html">otros_ingresos.html (Otros Ingresos Core)</option>
               <option value="control_gastos.html">control_gastos.html (Control de Gastos Core)</option>
-              <option value="prenomina.html">prenomina.html (Pre-Nómina & Padrón)</option>
+              <option value="prenominas.html">prenominas.html (Pre-Nómina & Padrón)</option>
               <option value="nomina.html">nomina.html (Nómina Oficial & Pólizas)</option>
               <option value="cg_cxc.html">cg_cxc.html (CxC Cesar Geovanni)</option>
               <option value="hr_cxc.html">hr_cxc.html (CxC HR Employment)</option>
@@ -172,6 +172,7 @@
               <option value="hr_cxp.html">hr_cxp.html (CxP HR Employment)</option>
               <option value="cg_activos.html">cg_activos.html (Activos Cesar Geovanni)</option>
               <option value="hr_activos.html">hr_activos.html (Activos HR Employment)</option>
+              <option value="acuse_fiscal.html">acuse_fiscal.html (Acuse Fiscal SAT)</option>
               <option value="modulo_gerencial.html">modulo_gerencial.html (Tablero Financiero)</option>
               <option value="modulo_dinamico.html">modulo_dinamico.html (Visor Universal)</option>
               <option value="staff.html">staff.html (Gobernanza RBAC)</option>
@@ -382,7 +383,7 @@
       document.getElementById('link-back-portal').href = `portal_catalogo.html${q}`;
       document.getElementById('link-otros-ingresos').href = `otros_ingresos.html${q}`;
       document.getElementById('link-control-gastos').href = `control_gastos.html${q}`;
-      document.getElementById('link-prenomina').href = `prenomina.html${q}`;
+      document.getElementById('link-prenomina').href = `prenominas.html${q}`;
       document.getElementById('link-nomina').href = `nomina.html${q}`;
       document.getElementById('link-logs').href = `modulo_logs.html${q}`;
       document.getElementById('link-staff').href = `staff.html${q}`;
@@ -411,7 +412,6 @@
         currentUserStaff = staffSnap.data();
       }
 
-      // Auto-registrar permisos RBAC para los módulos core fusionados
       await inyectarPermisosEnRoles("otros_ingresos");
       await inyectarPermisosEnRoles("control_gastos");
       await inyectarPermisosEnRoles("prenomina");
@@ -533,7 +533,7 @@
             slug: "prenomina",
             icon: "ph-calculator",
             description: "Alta de trabajadores, cálculo semanal/quincenal de percepciones, ISR e IMSS previo a dispersión.",
-            file: "prenomina.html",
+            file: "prenominas.html",
             accent: "cyan"
           },
           {

@@ -188,12 +188,12 @@
   </main>
 
   <!-- MODAL: REGISTRAR / IMPORTAR FACTURA EMITIDA -->
-  <div id="modal-invoice" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
-    <div class="bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-700/80 space-y-4">
+  <div id="modal-invoice" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4 z-50 overflow-y-auto">
+    <div class="bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-700/80 space-y-4 my-auto">
       <div class="flex justify-between items-center border-b border-slate-800 pb-3">
         <div>
           <h4 class="text-base font-bold text-white">Importar Factura de Venta / Cliente (CxC)</h4>
-          <span class="text-[11px] font-mono text-emerald-400">Emisor: Cesar Geovanni Gonzalez Contreras</span>
+          <span class="text-[11px] font-mono text-emerald-400">Extracción Fiscal Extendida (C.P., Regímenes, Conceptos, Timbre SAT)</span>
         </div>
         <button onclick="toggleModalInvoice(false)" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
       </div>
@@ -203,7 +203,7 @@
         <div id="upload-idle" class="space-y-1">
           <i class="ph-bold ph-file-arrow-up text-2xl text-emerald-400 inline-block"></i>
           <p class="text-xs font-semibold text-slate-200">Arrastra factura emitida a cliente (XML, PDF, PNG, JPG o TXT)</p>
-          <p class="text-[10px] text-slate-500 font-mono">Lectura inteligente blindada: CFDI XML + Gemini 2.5 Flash</p>
+          <p class="text-[10px] text-slate-500 font-mono">Captura integral: CFDI XML Nativo + Gemini 2.5 Flash</p>
         </div>
         <div id="upload-processing" class="hidden space-y-2 py-2">
           <i class="ph ph-spinner animate-spin text-2xl text-emerald-400 inline-block"></i>
@@ -211,7 +211,16 @@
         </div>
       </div>
 
-      <form id="form-invoice" class="space-y-4 text-xs font-medium text-slate-300">
+      <!-- RESUMEN DE METADATOS EXTENDIDOS DETECTADOS -->
+      <div id="extended-meta-preview" class="hidden bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3 text-[11px] font-mono space-y-1 text-slate-300">
+        <div class="flex justify-between text-emerald-400 font-bold">
+          <span>Metadatos Fiscales Completos Capturados</span>
+          <span id="preview-cp-pair">C.P. -- &rarr; --</span>
+        </div>
+        <p id="preview-conceptos-line" class="text-slate-400 truncate">--</p>
+      </div>
+
+      <form id="form-invoice" class="space-y-3.5 text-xs font-medium text-slate-300">
         <input type="hidden" id="uploaded-doc-url" value="">
         <input type="hidden" id="uploaded-doc-name" value="">
         <input type="hidden" id="raw-fiscal-data" value="">
@@ -242,9 +251,15 @@
           </div>
         </div>
 
-        <div>
-          <label class="block uppercase tracking-wider text-slate-400 mb-1">Fecha Emisión / Vencimiento</label>
-          <input type="date" id="invoice-date" required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-emerald-500 font-mono">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block uppercase tracking-wider text-slate-400 mb-1">Fecha Emisión CFDI</label>
+            <input type="date" id="invoice-issue-date" required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-emerald-500 font-mono">
+          </div>
+          <div>
+            <label class="block uppercase tracking-wider text-slate-400 mb-1">Fecha Límite / Vencimiento</label>
+            <input type="date" id="invoice-date" required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-emerald-500 font-mono">
+          </div>
         </div>
 
         <div class="flex justify-between items-center pt-3 border-t border-slate-800">
@@ -328,9 +343,6 @@
     const auth = getAuth(app);
     const db = getFirestore(app, "emco-accounting");
 
-    // =========================================================================
-    // CLAVE API GEMINI FIJA HOMOLOGADA
-    // =========================================================================
     const GEMINI_API_KEY = "AQ.Ab8RN6JNFAvDTl_O6CDRQRzfs4yUUAgArZ4SPYAmomw_Jh0D3g";
     const ACTIVE_GEMINI_MODELS = [
       { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
@@ -345,6 +357,10 @@
     let currentExtractedFiscal = null;
 
     const r2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+    const fechaLocalHoy = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
 
     async function logAudit(action, details = {}, moduleSlug = "cxc") {
       try {
@@ -432,10 +448,8 @@
       } else if (preset === 'this_week') {
         const curr = new Date();
         const first = curr.getDate() - curr.getDay() + 1;
-        const firstDay = new Date(curr.getFullYear(), curr.getMonth(), first);
-        const lastDay = new Date(curr.getFullYear(), curr.getMonth(), first + 6);
-        from = fmtLocal(firstDay);
-        to = fmtLocal(lastDay);
+        from = fmtLocal(new Date(curr.getFullYear(), curr.getMonth(), first));
+        to = fmtLocal(new Date(curr.getFullYear(), curr.getMonth(), first + 6));
       } else if (preset === 'this_month') {
         from = `${y}-${m}-01`;
         const lastDate = new Date(y, now.getMonth() + 1, 0).getDate();
@@ -611,15 +625,31 @@
       document.getElementById('uploaded-doc-name').value = '';
       document.getElementById('raw-fiscal-data').value = '';
       document.getElementById('invoice-iva').value = '0.00';
+      document.getElementById('extended-meta-preview').classList.add('hidden');
       currentExtractedFiscal = null;
       document.getElementById('doc-status-msg').innerText = 'Sin archivo seleccionado';
-      document.getElementById('invoice-date').value = new Date().toISOString().split('T')[0];
+      const hoy = fechaLocalHoy();
+      document.getElementById('invoice-issue-date').value = hoy;
+      document.getElementById('invoice-date').value = hoy;
       toggleModalInvoice(true);
     };
 
     window.toggleModalInvoice = (show) => {
       document.getElementById('modal-invoice').classList.toggle('hidden', !show);
     };
+
+    function actualizarPreviewMetadatos(fm) {
+      if (!fm) return;
+      const box = document.getElementById('extended-meta-preview');
+      const cpEm = fm.lugar_expedicion || fm.cp_emisor || "S/CP";
+      const cpRec = fm.domicilio_fiscal_receptor || fm.cp_receptor || "S/CP";
+      document.getElementById('preview-cp-pair').innerText = `C.P. Emisor: ${cpEm} | C.P. Receptor: ${cpRec}`;
+      const desc = Array.isArray(fm.conceptos) && fm.conceptos.length > 0
+        ? fm.conceptos.map(c => `${c.cantidad || 1}x ${c.descripcion}`).join("; ")
+        : (fm.concepto || "Metadatos fiscales listos para Acuse");
+      document.getElementById('preview-conceptos-line').innerText = desc;
+      box.classList.remove('hidden');
+    }
 
     window.verDocumento = (url, title) => {
       const modal = document.getElementById('modal-viewer');
@@ -654,7 +684,7 @@
     };
 
     // ========================================================
-    // MOTOR FISCAL BLINDADO CXC (CLIENTES) - CLAVE API FIJA
+    // MOTOR FISCAL EXTENDIDO CXC (CLIENTES) - CLAVE API FIJA
     // ========================================================
     window.handleFileUpload = async (event) => {
       const file = event.target.files[0];
@@ -677,7 +707,7 @@
         const isTxt = lowerName.endsWith('.txt');
 
         if (isXml) {
-          procTxt.innerText = "Extrayendo CFDI XML nativo...";
+          procTxt.innerText = "Extrayendo CFDI XML extendido...";
           const text = await file.text();
           const parsedOk = parseXMLUniversalCxC(text);
 
@@ -751,6 +781,7 @@
         let subtotalNeto = r2(Math.max(0, subtotal - descuento));
 
         let iva = 0;
+        let retenciones = 0;
         const impuestosNode = Array.from(xmlDoc.getElementsByTagNameNS("*", "Impuestos")).find(el => el.parentNode === compNode);
         if (impuestosNode) {
           Array.from(impuestosNode.getElementsByTagNameNS("*", "Traslado")).forEach(t => {
@@ -758,9 +789,12 @@
               iva = r2(iva + Number(t.getAttribute("Importe") || 0));
             }
           });
+          Array.from(impuestosNode.getElementsByTagNameNS("*", "Retencion")).forEach(r => {
+            retenciones = r2(retenciones + Number(r.getAttribute("Importe") || 0));
+          });
         }
         if (iva === 0 && total > subtotalNeto) {
-          iva = r2(total - subtotalNeto);
+          iva = r2(total - subtotalNeto + retenciones);
         }
 
         let fecha = getAttr(compNode, "Fecha", "fecha");
@@ -768,6 +802,8 @@
         let folioComp = getAttr(compNode, "Folio", "folio");
         let formaPago = getAttr(compNode, "FormaPago", "formapago") || "99";
         let metodoPago = getAttr(compNode, "MetodoPago", "metodopago") || "PPD";
+        let moneda = getAttr(compNode, "Moneda", "moneda") || "MXN";
+        let tipoCambio = getAttr(compNode, "TipoCambio", "tipocambio") || "";
         let lugarExpedicion = getAttr(compNode, "LugarExpedicion", "lugarexpedicion") || "";
 
         let uuid = (getAttr(timbreNode, "UUID", "uuid") || folioComp).toUpperCase();
@@ -779,11 +815,23 @@
 
         let rfcEmisor = getAttr(emisorNode, "Rfc", "rfc");
         let nombreEmisor = getAttr(emisorNode, "Nombre", "nombre") || COMPANY_NAME;
-        let regimenFiscalEmisor = getAttr(emisorNode, "RegimenFiscal", "regimenfiscal") || "601";
+        let regimenFiscalEmisor = getAttr(emisorNode, "RegimenFiscal", "regimenfiscal") || "";
 
         let rfcReceptor = getAttr(receptorNode, "Rfc", "rfc");
         let nombreReceptor = getAttr(receptorNode, "Nombre", "nombre") || rfcReceptor;
+        let domicilioFiscalReceptor = getAttr(receptorNode, "DomicilioFiscalReceptor", "domiciliofiscalreceptor") || "";
+        let regimenFiscalReceptor = getAttr(receptorNode, "RegimenFiscalReceptor", "regimenfiscalreceptor") || "";
         let usoCFDI = getAttr(receptorNode, "UsoCFDI", "usocfdi") || "G03";
+
+        const conceptosNodes = Array.from(xmlDoc.getElementsByTagNameNS("*", "Concepto"));
+        const conceptos = conceptosNodes.map((c) => ({
+          clave_prod_serv: getAttr(c, "ClaveProdServ"),
+          clave_unidad: getAttr(c, "ClaveUnidad") || "E48",
+          cantidad: Number(getAttr(c, "Cantidad") || 1),
+          descripcion: getAttr(c, "Descripcion"),
+          valor_unitario: r2(getAttr(c, "ValorUnitario")),
+          importe: r2(getAttr(c, "Importe"))
+        }));
 
         if (!total && !uuid && !nombreReceptor) return false;
 
@@ -794,30 +842,44 @@
         }
         if (uuid) document.getElementById('invoice-folio').value = uuid;
         if (nombreReceptor) document.getElementById('invoice-entity').value = nombreReceptor;
-        if (fecha) document.getElementById('invoice-date').value = fecha.split('T')[0];
+        if (fecha) {
+          const fSolo = fecha.split('T')[0];
+          document.getElementById('invoice-issue-date').value = fSolo;
+          document.getElementById('invoice-date').value = fSolo;
+        }
 
         const versionTFD = getAttr(timbreNode, "Version", "version") || "1.1";
         const cadenaOriginal = `||${versionTFD}|${uuid}|${fechaTimbrado}|${rfcProvCertif}|${selloCFD}|${noCertificadoSAT}||`;
 
         currentExtractedFiscal = {
-          uuid: uuid,
+          uuid,
           folio: folioComp,
-          serie: serie,
+          serie,
           fecha_emision: fecha,
           fecha_timbrado: fechaTimbrado,
           lugar_expedicion: lugarExpedicion,
+          cp_emisor: lugarExpedicion,
+          domicilio_fiscal_receptor: domicilioFiscalReceptor,
+          cp_receptor: domicilioFiscalReceptor,
           forma_pago: formaPago,
           metodo_pago: metodoPago,
+          moneda,
+          tipo_cambio: tipoCambio,
           tipo_comprobante: "I - Ingreso",
           rfc_emisor: rfcEmisor,
           nombre_emisor: nombreEmisor,
           regimen_emisor: regimenFiscalEmisor,
           rfc_receptor: rfcReceptor,
           nombre_receptor: nombreReceptor,
+          regimen_receptor: regimenFiscalReceptor,
           uso_cfdi: usoCFDI,
+          conceptos,
+          concepto: conceptos.map(c => `${c.cantidad}x ${c.descripcion}`).join("; "),
           subtotal: subtotalNeto,
-          iva: iva,
-          total: total,
+          descuento,
+          iva,
+          retenciones,
+          total,
           no_certificado_sat: noCertificadoSAT,
           rfc_prov_certif: rfcProvCertif,
           sello_cfdi: selloCFD,
@@ -826,6 +888,7 @@
         };
 
         document.getElementById('raw-fiscal-data').value = JSON.stringify(currentExtractedFiscal);
+        actualizarPreviewMetadatos(currentExtractedFiscal);
         return true;
       } catch (e) {
         console.warn("Fallo parser XML CxC:", e);
@@ -838,7 +901,7 @@
         const arrayBuffer = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
         let fullText = "";
-        const maxPages = Math.min(pdf.numPages, 3);
+        const maxPages = Math.min(pdf.numPages, 4);
         for (let i = 1; i <= maxPages; i++) {
           const page = await pdf.getPage(i);
           const content = await page.getTextContent();
@@ -859,62 +922,57 @@
       });
     }
 
-    async function parseWithGeminiTextCascadaCxC(extractedText, apiKey, statusEl) {
-      const prompt = `Analiza el contenido de esta FACTURA DE CLIENTE (Cuentas por Cobrar - CxC) emitida en México.
-Extrae los datos fiscales obligatoriamente en JSON plano sin inventar cifras:
+    const PROMPT_EXTENDIDO_CXC = `Analiza el contenido de esta FACTURA DE CLIENTE (Cuentas por Cobrar - CxC) emitida en México.
+Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y conceptos en JSON estricto sin inventar cifras:
 {
-  "cliente": "Nombre o Razón Social del CLIENTE o Receptor",
+  "cliente": "Nombre o Razón Social del Cliente Receptor",
   "rfc_receptor": "RFC del cliente",
-  "rfc_emisor": "RFC de la empresa emisora",
-  "folio": "UUID fiscal de 36 caracteres o folio",
+  "cp_receptor": "Código postal de 5 dígitos del domicilio fiscal del receptor",
+  "regimen_receptor": "Clave o descripción del régimen fiscal del receptor (ej. 601)",
+  "uso_cfdi": "Clave Uso CFDI (ej. G03)",
+  "rfc_emisor": "RFC del emisor",
+  "cp_emisor": "Código postal de 5 dígitos del lugar de expedición del emisor",
+  "regimen_emisor": "Clave o descripción del régimen fiscal del emisor (ej. 612)",
+  "serie": "Serie de la factura si existe",
+  "folio_interno": "Folio interno si existe",
+  "folio": "UUID fiscal de 36 caracteres o folio principal",
+  "forma_pago": "Clave forma de pago (ej. 03, 99)",
+  "metodo_pago": "PUE o PPD",
+  "moneda": "MXN o USD",
   "monto_total": 0.00,
   "subtotal": 0.00,
+  "descuento": 0.00,
   "iva": 0.00,
+  "retenciones": 0.00,
   "fecha_emision": "YYYY-MM-DD",
   "fecha_timbrado": "YYYY-MM-DDTHH:mm:ss",
+  "conceptos": [
+    { "clave_prod_serv": "", "clave_unidad": "E48", "cantidad": 1, "descripcion": "", "valor_unitario": 0.00, "importe": 0.00 }
+  ],
   "no_certificado_sat": "Número de 20 dígitos si existe",
+  "rfc_prov_certif": "RFC del PAC certificador si existe",
   "sello_cfdi": "Sello Digital CFDI",
   "sello_sat": "Sello del SAT",
   "cadena_original": "Cadena original"
-}
+}`;
 
-Texto:
-${extractedText.substring(0, 12000)}`;
-
+    async function parseWithGeminiTextCascadaCxC(extractedText, apiKey, statusEl) {
       await executeGeminiRequestCxC(apiKey, statusEl, (modelId) => ({
         url: `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`,
         body: {
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: [{ parts: [{ text: `${PROMPT_EXTENDIDO_CXC}\n\nTexto:\n${extractedText.substring(0, 14000)}` }] }],
           generationConfig: { temperature: 0.0, response_mime_type: "application/json" }
         }
       }));
     }
 
     async function parseWithGeminiVisionCascadaCxC(base64Data, mimeType, apiKey, statusEl) {
-      const prompt = `Analiza la imagen de la FACTURA DE CLIENTE (CxC) de México.
-Extrae los datos fiscales en JSON plano sin inventar cifras:
-{
-  "cliente": "Nombre o Razón Social del Cliente Receptor",
-  "rfc_receptor": "RFC del cliente",
-  "rfc_emisor": "RFC de la empresa",
-  "folio": "UUID fiscal de 36 caracteres o folio",
-  "monto_total": 0.00,
-  "subtotal": 0.00,
-  "iva": 0.00,
-  "fecha_emision": "YYYY-MM-DD",
-  "fecha_timbrado": "YYYY-MM-DDTHH:mm:ss",
-  "no_certificado_sat": "Número de 20 dígitos",
-  "sello_cfdi": "Sello CFDI",
-  "sello_sat": "Sello SAT",
-  "cadena_original": "Cadena original"
-}`;
-
       await executeGeminiRequestCxC(apiKey, statusEl, (modelId) => ({
         url: `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`,
         body: {
           contents: [{
             parts: [
-              { text: prompt },
+              { text: PROMPT_EXTENDIDO_CXC },
               { inline_data: { mime_type: mimeType, data: base64Data } }
             ]
           }],
@@ -951,9 +1009,11 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
 
           const total = r2(p.monto_total || 0);
           const iva = r2(p.iva || 0);
+          const descuento = r2(p.descuento || 0);
+          const retenciones = r2(p.retenciones || 0);
           let subtotal = r2(p.subtotal || 0);
-          if (total > 0 && Math.abs(r2(subtotal + iva) - total) > 0.01) {
-            subtotal = total >= iva ? r2(total - iva) : total;
+          if (total > 0 && Math.abs(r2(subtotal - descuento + iva - retenciones) - total) > 0.01) {
+            subtotal = total >= iva ? r2(total - iva + descuento + retenciones) : total;
           }
 
           const cli = p.cliente || p.rfc_receptor || "";
@@ -964,27 +1024,50 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
             document.getElementById('invoice-iva').value = iva.toFixed(2);
             document.getElementById('invoice-total').value = total.toFixed(2);
           }
-          if (p.fecha_emision) document.getElementById('invoice-date').value = p.fecha_emision;
+          if (/^\d{4}-\d{2}-\d{2}/.test(p.fecha_emision || "")) {
+            const fSolo = p.fecha_emision.slice(0, 10);
+            document.getElementById('invoice-issue-date').value = fSolo;
+            document.getElementById('invoice-date').value = fSolo;
+          }
+
+          const conceptosArr = Array.isArray(p.conceptos) ? p.conceptos : [];
 
           currentExtractedFiscal = {
             uuid: p.folio || "",
-            folio: p.folio || "",
-            fecha_emision: p.fecha_emision || new Date().toISOString().split('T')[0],
+            folio: p.folio_interno || p.folio || "",
+            serie: p.serie || "",
+            fecha_emision: p.fecha_emision || fechaLocalHoy(),
             fecha_timbrado: p.fecha_timbrado || "",
-            rfc_emisor: p.rfc_emisor || COMPANY_NAME,
+            lugar_expedicion: p.cp_emisor || "",
+            cp_emisor: p.cp_emisor || "",
+            domicilio_fiscal_receptor: p.cp_receptor || "",
+            cp_receptor: p.cp_receptor || "",
+            forma_pago: p.forma_pago || "99",
+            metodo_pago: p.metodo_pago || "PPD",
+            moneda: p.moneda || "MXN",
+            rfc_emisor: p.rfc_emisor || "",
             nombre_emisor: COMPANY_NAME,
+            regimen_emisor: p.regimen_emisor || "",
             rfc_receptor: p.rfc_receptor || "",
             nombre_receptor: cli,
-            subtotal: subtotal,
-            iva: iva,
-            total: total,
+            regimen_receptor: p.regimen_receptor || "",
+            uso_cfdi: p.uso_cfdi || "G03",
+            conceptos: conceptosArr,
+            concepto: conceptosArr.map(c => `${c.cantidad || 1}x ${c.descripcion}`).join("; "),
+            subtotal,
+            descuento,
+            iva,
+            retenciones,
+            total,
             no_certificado_sat: p.no_certificado_sat || "",
+            rfc_prov_certif: p.rfc_prov_certif || "",
             sello_cfdi: p.sello_cfdi || "",
             sello_sat: p.sello_sat || "",
             cadena_original: p.cadena_original || (p.folio ? `||1.1|${p.folio}|${p.fecha_emision}||` : "")
           };
 
           document.getElementById('raw-fiscal-data').value = JSON.stringify(currentExtractedFiscal);
+          actualizarPreviewMetadatos(currentExtractedFiscal);
           success = true;
           break;
         } catch (err) {
@@ -998,9 +1081,6 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
       }
     }
 
-    // =========================================================================
-    // REGISTRO DE CUENTA POR COBRAR + EMISIÓN DE PÓLIZA CONTABLE EN LIBRO MAYOR
-    // =========================================================================
     document.getElementById('form-invoice').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('btn-submit-invoice');
@@ -1012,7 +1092,8 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
       const total = r2(document.getElementById('invoice-total').value);
       const folio = document.getElementById('invoice-folio').value.trim().toUpperCase();
       const entity = document.getElementById('invoice-entity').value.trim();
-      const rawDate = document.getElementById('invoice-date').value;
+      const issueDate = document.getElementById('invoice-issue-date').value;
+      const dueDate = document.getElementById('invoice-date').value;
 
       if (total <= 0 || Math.abs(r2(subtotal + iva) - total) > 0.01) {
         btn.disabled = false;
@@ -1029,7 +1110,7 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
         fiscalObj = {
           uuid: folio,
           folio: folio,
-          fecha_emision: rawDate,
+          fecha_emision: issueDate,
           nombre_emisor: COMPANY_NAME,
           nombre_receptor: entity,
           subtotal,
@@ -1049,8 +1130,8 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
           total_amount: total,
           balance: total,
           collected_amount: 0.0,
-          issue_date: rawDate,
-          due_date: rawDate,
+          issue_date: issueDate,
+          due_date: dueDate,
           collected_date: null,
           status: "PENDING",
           document_url: document.getElementById('uploaded-doc-url').value || "",
@@ -1063,7 +1144,7 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
 
         await polizaFacturaCliente(db, {
           company_id: COMPANY_ID,
-          fecha: rawDate,
+          fecha: issueDate,
           factura_id: docRef.id,
           folio_factura: folio,
           cliente_nombre: entity,
@@ -1091,9 +1172,7 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
       document.getElementById('collect-record-id').value = id;
       document.getElementById('collect-record-desc').innerText = `Folio: ${folio}`;
       document.getElementById('collect-modal-title').innerText = isEdit ? "Editar Fecha de Cobro" : "Registrar Cobranza";
-
-      const today = new Date().toISOString().split('T')[0];
-      document.getElementById('collect-record-date').value = currentCollectedDate || today;
+      document.getElementById('collect-record-date').value = currentCollectedDate || fechaLocalHoy();
       toggleModalCollectDate(true);
     };
 
@@ -1120,7 +1199,6 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
           collected_by: currentUser?.email || auth.currentUser?.email
         });
 
-        // Reemplazar póliza de cobro previa si se edita la fecha
         await anularPolizasPorOrigen(db, {
           company_id: COMPANY_ID,
           origen_doc_id: id,
@@ -1150,9 +1228,6 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
       }
     };
 
-    // =========================================================================
-    // ELIMINACIÓN CON ANULACIÓN AUTOMÁTICA EN CASCADA EN LIBRO MAYOR
-    // =========================================================================
     window.eliminarFactura = async (id) => {
       if (confirm("¿Eliminar este registro de CxC permanentemente? También se anularán sus pólizas en el Balance General y Estado de Resultados.")) {
         try {
@@ -1173,6 +1248,8 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
       const rows = rawData.map(i => ({
         "Folio/UUID": i.folio || '',
         "Cliente/Receptor": i.entity_name || '',
+        "C.P. Receptor": i.fiscal_metadata?.cp_receptor || '',
+        "Fecha Emisión": i.issue_date || '',
         "Vencimiento": i.due_date || '',
         "Fecha de Cobro": i.collected_date || '',
         "Subtotal MXN": Number(i.subtotal || i.total_amount || 0),
@@ -1180,14 +1257,13 @@ Extrae los datos fiscales en JSON plano sin inventar cifras:
         "Monto Total MXN": Number(i.total_amount || 0),
         "Saldo Pendiente": Number(i.balance !== undefined ? i.balance : 0),
         "Estado": i.status === 'COLLECTED' ? 'COBRADA' : 'POR COBRAR',
-        "Comprobante": i.document_url ? 'ARCHIVO FÍSICO' : 'ACUSE FISCAL DIGITAL',
         "Registrado Por": i.registered_by || ''
       }));
 
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "CxC_Cesar_Geovanni");
-      XLSX.writeFile(wb, `CxC_Cesar_Geovanni_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.writeFile(wb, `CxC_Cesar_Geovanni_${fechaLocalHoy()}.xlsx`);
     };
   </script>
 </body>

@@ -94,12 +94,12 @@
         <!-- Opciones dinámicas -->
       </select>
 
-      <!-- BOTÓN DISCRETO CONFIGURACIÓN MOTOR IA -->
-      <button onclick="openModalApiKey()" id="btn-config-ia" class="bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700 px-3 py-2 rounded-xl text-xs font-mono transition flex items-center gap-1.5" title="Configurar Llave de Motor Gemini IA">
-        <span id="ia-status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+      <!-- INDICADOR DE MOTOR IA ACTIVO (CLAVE FIJA) -->
+      <div class="bg-slate-800/80 text-slate-300 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs font-mono flex items-center gap-1.5" title="Motor Gemini IA Integrado y Activo">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
         <i class="ph-bold ph-sparkle text-amber-400"></i>
-        <span class="hidden sm:inline">Motor IA</span>
-      </button>
+        <span class="hidden sm:inline">Motor IA Activo</span>
+      </div>
 
       <button onclick="openModalApertura()" class="bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
         <i class="ph-bold ph-bank"></i> Saldos Iniciales
@@ -203,57 +203,6 @@
 
   </main>
 
-  <!-- MODAL 0: CONFIGURACIÓN DISCRETA DE API KEY GEMINI -->
-  <div id="modal-apikey" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
-    <div class="bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-500/30 space-y-4">
-      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-        <div>
-          <h4 class="text-base font-bold text-white flex items-center gap-2">
-            <i class="ph-bold ph-key text-amber-400"></i> Configuración Motor de Lectura IA
-          </h4>
-          <span class="text-[11px] font-mono text-slate-400">Almacenamiento local seguro en este navegador</span>
-        </div>
-        <button onclick="toggleModal('modal-apikey', false)" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
-      </div>
-
-      <div class="space-y-3 text-xs text-slate-300">
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1 font-mono text-[11px]">
-          <div class="flex justify-between">
-            <span class="text-slate-400">Procesador CFDI (.xml):</span>
-            <span class="text-emerald-400 font-bold">Nativo Directo (Sin costo)</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Motor Principal Docs/Tickets:</span>
-            <span class="text-amber-400 font-bold">gemini-2.5-flash</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Motor Respaldo Rápido:</span>
-            <span class="text-indigo-300 font-bold">gemini-2.5-flash-lite</span>
-          </div>
-        </div>
-
-        <div>
-          <label class="block uppercase tracking-wider text-slate-400 mb-1">Google Gemini API Key</label>
-          <div class="relative">
-            <input type="password" id="input-gemini-key" placeholder="AIzaSy..." class="w-full px-3 py-2.5 pr-10 bg-slate-950 border border-slate-700 rounded-xl text-white font-mono text-xs outline-none focus:border-amber-500">
-            <button type="button" onclick="toggleKeyVisibility()" class="absolute right-2.5 top-2.5 text-slate-400 hover:text-white">
-              <i id="icon-eye-key" class="ph-bold ph-eye"></i>
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-500 mt-1.5">Necesaria para leer tickets en .jpg, .png, vouchers en .pdf y archivos .txt. Los archivos .xml fiscales funcionan incluso sin clave.</p>
-        </div>
-
-        <div class="flex justify-between items-center pt-3 border-t border-slate-800">
-          <button type="button" onclick="eliminarApiKey()" class="px-3 py-2 text-rose-400 hover:bg-rose-500/10 rounded-xl font-semibold transition">Borrar Clave</button>
-          <div class="flex gap-2">
-            <button type="button" onclick="toggleModal('modal-apikey', false)" class="px-4 py-2 border border-slate-700 rounded-xl text-slate-300 hover:bg-slate-800 font-semibold">Cerrar</button>
-            <button type="button" onclick="guardarApiKey()" class="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-semibold transition">Guardar en Navegador</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL 1: SALDOS INICIALES DE APERTURA -->
   <div id="modal-apertura" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
     <div class="bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-indigo-500/30 space-y-4">
@@ -341,7 +290,7 @@
           <h4 class="text-base font-bold text-white flex items-center gap-2">
             <i class="ph-bold ph-scan text-amber-400"></i> Comprobar Gasto / Importador Inteligente
           </h4>
-          <span class="text-[11px] font-mono text-amber-400">Soporta .XML (CFDI), .PDF, .TXT, .JPG y .PNG — Individual o en Lote</span>
+          <span class="text-[11px] font-mono text-amber-400">Soporta .XML (CFDI), .PDF, .TXT, .PNG y .JPG — Individual o en Lote</span>
         </div>
         <button onclick="cerrarModalGasto()" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
       </div>
@@ -353,7 +302,7 @@
            ondrop="handleDropFiles(event)"
            onclick="document.getElementById('input-files-comprobantes').click()"
            class="border-2 border-dashed border-slate-700 hover:border-amber-500/70 bg-slate-950/60 hover:bg-slate-950 rounded-2xl p-4 text-center cursor-pointer transition group">
-        <input type="file" id="input-files-comprobantes" multiple accept=".xml,.pdf,.txt,.jpg,.jpeg,.png,application/xml,text/xml,application/pdf,text/plain,image/jpeg,image/png" class="hidden" onchange="handleSelectFiles(event)">
+        <input type="file" id="input-files-comprobantes" multiple accept=".xml,.pdf,.txt,.png,.jpg,.jpeg,application/xml,text/xml,application/pdf,text/plain,image/png,image/jpeg" class="hidden" onchange="handleSelectFiles(event)">
         <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition">
             <i class="ph-bold ph-cloud-arrow-up text-xl"></i>
@@ -361,8 +310,8 @@
           <div class="text-left">
             <p class="text-xs font-semibold text-slate-200">Arrastra aquí o haz clic para subir uno o varios comprobantes</p>
             <p class="text-[11px] font-mono text-slate-400 mt-0.5">
-              <span class="text-emerald-400">.XML</span> (CFDI directo) &bull;
-              <span class="text-amber-400">.PDF / .JPG / .PNG / .TXT</span> (Vouchers, tickets, notas vía Gemini 2.5 Flash)
+              <span class="text-emerald-400">.XML</span> (CFDI exacto) &bull;
+              <span class="text-amber-400">.PDF / .TXT / .PNG / .JPG</span> (Tickets, vouchers, notas vía Gemini 2.5 Flash)
             </p>
           </div>
         </div>
@@ -374,7 +323,7 @@
           <i class="ph-bold ph-spinner animate-spin text-amber-400 text-lg"></i>
           <div>
             <p id="ai-processing-title" class="text-xs font-semibold text-amber-300">Analizando documento...</p>
-            <p id="ai-processing-sub" class="text-[11px] font-mono text-slate-400">Extrayendo fechas, números de voucher, conceptos e impuestos</p>
+            <p id="ai-processing-sub" class="text-[11px] font-mono text-slate-400">Extrayendo fechas, folios/vouchers, conceptos e impuestos con precisión contable</p>
           </div>
         </div>
       </div>
@@ -426,6 +375,17 @@
         </div>
       </div>
 
+      <!-- ALERTA DE INTEGRIDAD / CUADRE -->
+      <div id="integrity-alert-box" class="hidden bg-rose-500/10 border border-rose-500/40 rounded-xl p-3 text-xs text-rose-200 flex items-start justify-between gap-3">
+        <div class="flex items-start gap-2">
+          <i class="ph-bold ph-warning text-rose-400 text-base mt-0.5"></i>
+          <p id="integrity-alert-msg">Error de cuadre contable.</p>
+        </div>
+        <button type="button" onclick="ajustarCuadreAutomatico()" class="px-2.5 py-1 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 text-rose-100 font-mono text-[11px] whitespace-nowrap border border-rose-500/40">
+          Cuadrar Subtotal
+        </button>
+      </div>
+
       <!-- FORMULARIO DE VALIDACIÓN Y CONTABILIZACIÓN -->
       <form id="form-gasto" class="space-y-3.5 text-xs text-slate-300">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -447,15 +407,15 @@
         <div class="grid grid-cols-3 gap-3 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
           <div>
             <label class="block text-[10px] uppercase text-slate-400 mb-1">Subtotal ($)</label>
-            <input type="number" step="0.01" id="gasto-subtotal" oninput="recalcGastoTotal()" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-white font-mono outline-none focus:border-amber-500">
+            <input type="number" step="0.01" min="0" id="gasto-subtotal" oninput="recalcGastoTotal()" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-white font-mono outline-none focus:border-amber-500">
           </div>
           <div>
             <label class="block text-[10px] uppercase text-indigo-300 mb-1">IVA ($ MXN)</label>
-            <input type="number" step="0.01" id="gasto-iva" oninput="recalcGastoTotal()" value="0.00" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-indigo-500/30 rounded-lg text-indigo-300 font-mono outline-none focus:border-amber-500">
+            <input type="number" step="0.01" min="0" id="gasto-iva" oninput="recalcGastoTotal()" value="0.00" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-indigo-500/30 rounded-lg text-indigo-300 font-mono outline-none focus:border-amber-500">
           </div>
           <div>
             <label class="block text-[10px] uppercase text-amber-400 font-bold mb-1">Total Operación ($)</label>
-            <input type="number" step="0.01" id="gasto-total" oninput="recalcGastoSub()" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-amber-500/40 rounded-lg text-amber-300 font-bold font-mono outline-none focus:border-amber-500">
+            <input type="number" step="0.01" min="0.01" id="gasto-total" oninput="recalcGastoSub()" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-amber-500/40 rounded-lg text-amber-300 font-bold font-mono outline-none focus:border-amber-500">
           </div>
         </div>
 
@@ -466,7 +426,7 @@
           </div>
           <div class="sm:col-span-2">
             <label class="block uppercase tracking-wider text-slate-400 mb-1">Números / Folios / Auth Voucher / UUID</label>
-            <input type="text" id="gasto-numeros" placeholder="Ej: Ticket #4582 | Auth: 994821 | Folio Fiscal..." class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-indigo-200 font-mono outline-none focus:border-amber-500">
+            <input type="text" id="gasto-numeros" placeholder="Ej: Ticket #4582 | Auth: 994821 | Folio Fiscal / UUID..." class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-indigo-200 font-mono outline-none focus:border-amber-500">
           </div>
         </div>
 
@@ -478,6 +438,7 @@
         <!-- Campos ocultos de metadatos de extracción -->
         <input type="hidden" id="gasto-origen-tipo" value="MANUAL">
         <input type="hidden" id="gasto-archivo-nombre" value="">
+        <input type="hidden" id="gasto-uuid-cfdi" value="">
 
         <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-800">
           <button type="button" onclick="limpiarFormularioGasto()" class="px-3 py-2 text-slate-400 hover:text-white text-xs font-mono">Limpiar campos</button>
@@ -584,7 +545,7 @@
               <span id="acuse-box-iva">$0.00</span>
             </div>
             <div class="flex justify-between text-sm font-extrabold text-slate-900 border-t border-slate-300 pt-1.5">
-              <span>TOTAL EXACTA:</span>
+              <span>TOTAL EXACTO:</span>
               <span id="acuse-box-total">$0.00</span>
             </div>
           </div>
@@ -637,6 +598,12 @@
     const auth = getAuth(app);
     const db = getFirestore(app, "emco-accounting");
 
+    // =========================================================================
+    // CLAVE API GEMINI FIJA (IDÉNTICA A MÓDULOS CXC Y CXP)
+    // =========================================================================
+    const GEMINI_API_KEY = "AQ.Ab8RN6JNFAvDTl_O6CDRQRzfs4yUUAgArZ4SPYAmomw_Jh0D3g";
+    const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+
     const EMPRESAS = {
       cesar_gonzalez: {
         name: "Cesar Geovanni Gonzalez Contreras",
@@ -650,9 +617,6 @@
       }
     };
 
-    const LS_GEMINI_KEY = "emco_gemini_api_key";
-    const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
-
     const urlParams = new URLSearchParams(window.location.search);
     let activeCompanyId = urlParams.get("empresa") || localStorage.getItem("active_company_id") || "cesar_gonzalez";
     let currentUser = null;
@@ -665,17 +629,6 @@
     let currentQueueIndex = -1;
 
     const r2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
-
-    function actualizarEstadoBotonIA() {
-      const key = (localStorage.getItem(LS_GEMINI_KEY) || "").trim();
-      const dot = document.getElementById("ia-status-dot");
-      if (key.length > 10) {
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]";
-      } else {
-        dot.className = "w-2 h-2 rounded-full bg-amber-500";
-      }
-    }
-    actualizarEstadoBotonIA();
 
     onAuthStateChanged(auth, async (user) => {
       const shield = document.getElementById("auth-shield");
@@ -880,7 +833,7 @@
       document.getElementById("acuse-numeros").innerText = mov.numeros_referencia || "Sin folio / referencia adicional";
 
       const origenMap = {
-        XML: "Importación CFDI .XML (Nativo)",
+        XML: "Importación CFDI .XML (Nativo Exacto)",
         PDF: "Extracción IA Multimodal (.PDF)",
         JPG: "Extracción IA Óptica (.JPG)",
         JPEG: "Extracción IA Óptica (.JPEG)",
@@ -944,43 +897,6 @@
     };
 
     // =========================================================================
-    // GESTIÓN DE API KEY EN LOCALSTORAGE
-    // =========================================================================
-    window.openModalApiKey = () => {
-      document.getElementById("input-gemini-key").value = localStorage.getItem(LS_GEMINI_KEY) || "";
-      document.getElementById("input-gemini-key").type = "password";
-      document.getElementById("icon-eye-key").className = "ph-bold ph-eye";
-      toggleModal("modal-apikey", true);
-    };
-
-    window.toggleKeyVisibility = () => {
-      const inp = document.getElementById("input-gemini-key");
-      const icon = document.getElementById("icon-eye-key");
-      if (inp.type === "password") {
-        inp.type = "text";
-        icon.className = "ph-bold ph-eye-slash";
-      } else {
-        inp.type = "password";
-        icon.className = "ph-bold ph-eye";
-      }
-    };
-
-    window.guardarApiKey = () => {
-      const val = (document.getElementById("input-gemini-key").value || "").trim();
-      if (!val) return alert("Ingresa una API Key válida de Google Gemini.");
-      localStorage.setItem(LS_GEMINI_KEY, val);
-      actualizarEstadoBotonIA();
-      toggleModal("modal-apikey", false);
-    };
-
-    window.eliminarApiKey = () => {
-      localStorage.removeItem(LS_GEMINI_KEY);
-      document.getElementById("input-gemini-key").value = "";
-      actualizarEstadoBotonIA();
-      toggleModal("modal-apikey", false);
-    };
-
-    // =========================================================================
     // MODALES APERTURA Y FONDEO
     // =========================================================================
     window.openModalApertura = () => {
@@ -1000,6 +916,38 @@
       document.getElementById("form-fondeo").reset();
       document.getElementById("fondeo-fecha").value = new Date().toISOString().split("T")[0];
       toggleModal("modal-fondeo", true);
+    };
+
+    // =========================================================================
+    // VALIDACIÓN DE INTEGRIDAD CONTABLE EN TIEMPO REAL
+    // =========================================================================
+    function validarCuadreFormularioGasto() {
+      const sub = r2(document.getElementById("gasto-subtotal").value);
+      const iva = r2(document.getElementById("gasto-iva").value);
+      const tot = r2(document.getElementById("gasto-total").value);
+      const alertBox = document.getElementById("integrity-alert-box");
+      const alertMsg = document.getElementById("integrity-alert-msg");
+
+      if (tot > 0 && Math.abs(r2(sub + iva) - tot) > 0.01) {
+        alertMsg.innerText = `Descuadre detectado: Subtotal ($${sub.toFixed(2)}) + IVA ($${iva.toFixed(2)}) = $${r2(sub + iva).toFixed(2)}, pero el Total es $${tot.toFixed(2)}.`;
+        alertBox.classList.remove("hidden");
+        return false;
+      }
+
+      alertBox.classList.add("hidden");
+      return true;
+    }
+
+    window.ajustarCuadreAutomatico = () => {
+      const tot = r2(document.getElementById("gasto-total").value);
+      const iva = r2(document.getElementById("gasto-iva").value);
+      if (tot >= iva) {
+        document.getElementById("gasto-subtotal").value = r2(tot - iva).toFixed(2);
+      } else {
+        document.getElementById("gasto-iva").value = "0.00";
+        document.getElementById("gasto-subtotal").value = tot.toFixed(2);
+      }
+      validarCuadreFormularioGasto();
     };
 
     // =========================================================================
@@ -1031,7 +979,9 @@
       document.getElementById("gasto-numeros").value = "";
       document.getElementById("gasto-origen-tipo").value = "MANUAL";
       document.getElementById("gasto-archivo-nombre").value = "";
+      document.getElementById("gasto-uuid-cfdi").value = "";
       document.getElementById("extraction-summary-card").classList.add("hidden");
+      document.getElementById("integrity-alert-box").classList.add("hidden");
       document.getElementById("input-files-comprobantes").value = "";
     };
 
@@ -1039,12 +989,14 @@
       const sub = parseFloat(document.getElementById("gasto-subtotal").value) || 0;
       const iva = parseFloat(document.getElementById("gasto-iva").value) || 0;
       document.getElementById("gasto-total").value = r2(sub + iva).toFixed(2);
+      validarCuadreFormularioGasto();
     };
 
     window.recalcGastoSub = () => {
       const tot = parseFloat(document.getElementById("gasto-total").value) || 0;
       const iva = parseFloat(document.getElementById("gasto-iva").value) || 0;
       document.getElementById("gasto-subtotal").value = r2(Math.max(0, tot - iva)).toFixed(2);
+      validarCuadreFormularioGasto();
     };
 
     window.handleDragOver = (e) => {
@@ -1072,22 +1024,14 @@
     };
 
     async function procesarArchivosSeleccionados(files) {
-      const validExts = ["xml", "pdf", "txt", "jpg", "jpeg", "png"];
+      const validExts = ["xml", "pdf", "txt", "png", "jpg", "jpeg"];
       const filtrados = files.filter(f => {
         const ext = (f.name.split(".").pop() || "").toLowerCase();
-        return validExts.includes(ext);
+        return validExts.includes(ext) && f.size > 0;
       });
 
       if (filtrados.length === 0) {
-        return alert("Formato no compatible. Sube archivos .xml, .pdf, .txt, .jpg o .png.");
-      }
-
-      const requiereIA = filtrados.some(f => !f.name.toLowerCase().endsWith(".xml"));
-      const apiKey = (localStorage.getItem(LS_GEMINI_KEY) || "").trim();
-      if (requiereIA && !apiKey) {
-        alert("Para procesar archivos .PDF, .TXT, .JPG o .PNG configura primero tu Google Gemini API Key en el botón 'Motor IA' de la barra superior.");
-        openModalApiKey();
-        return;
+        return alert("Archivo vacío o formato no compatible. Sube archivos .xml, .pdf, .txt, .png o .jpg.");
       }
 
       const startIndex = batchQueue.length;
@@ -1115,7 +1059,7 @@
           if (ext === "xml") {
             item.data = await parsearCFDIXml(item.file);
           } else {
-            item.data = await analizarDocumentoConGemini(item.file, ext, apiKey);
+            item.data = await analizarDocumentoConGemini(item.file, ext, GEMINI_API_KEY);
           }
           item.status = "ready";
 
@@ -1137,7 +1081,7 @@
     }
 
     // =========================================================================
-    // PARSER DETERMINÍSTICO CFDI .XML (3.3 Y 4.0)
+    // PARSER DETERMINÍSTICO CFDI .XML (3.3 Y 4.0) CON VALIDACIÓN EXACTA
     // =========================================================================
     async function parsearCFDIXml(file) {
       const text = await file.text();
@@ -1153,16 +1097,18 @@
       const timbre = xmlDoc.getElementsByTagNameNS("*", "TimbreFiscalDigital")[0];
       const conceptosNodes = Array.from(xmlDoc.getElementsByTagNameNS("*", "Concepto"));
 
-      const proveedor = emisor?.getAttribute("Nombre") || emisor?.getAttribute("Rfc") || "Proveedor CFDI";
-      const rfcEmisor = emisor?.getAttribute("Rfc") || "";
+      const proveedor = (emisor?.getAttribute("Nombre") || emisor?.getAttribute("Rfc") || "Proveedor CFDI").trim();
+      const rfcEmisor = (emisor?.getAttribute("Rfc") || "").trim();
       const fechaRaw = comprobante?.getAttribute("Fecha") || "";
-      const fecha = fechaRaw ? fechaRaw.split("T")[0] : new Date().toISOString().split("T")[0];
+      const fecha = /^\d{4}-\d{2}-\d{2}/.test(fechaRaw) ? fechaRaw.slice(0, 10) : new Date().toISOString().split("T")[0];
 
-      const serie = comprobante?.getAttribute("Serie") || "";
-      const folio = comprobante?.getAttribute("Folio") || "";
-      const uuid = timbre?.getAttribute("UUID") || "";
+      const serie = (comprobante?.getAttribute("Serie") || "").trim();
+      const folio = (comprobante?.getAttribute("Folio") || "").trim();
+      const uuid = (timbre?.getAttribute("UUID") || "").trim().toUpperCase();
 
-      const subtotal = r2(comprobante?.getAttribute("SubTotal") || 0);
+      const subRaw = r2(comprobante?.getAttribute("SubTotal") || 0);
+      const descRaw = r2(comprobante?.getAttribute("Descuento") || 0);
+      const subtotalNeto = r2(Math.max(0, subRaw - descRaw));
       const total = r2(comprobante?.getAttribute("Total") || 0);
 
       let iva = 0;
@@ -1177,13 +1123,19 @@
           }
         });
       }
-      if (iva === 0 && total > subtotal) {
-        iva = r2(total - subtotal);
+      if (iva === 0 && total > subtotalNeto) {
+        iva = r2(total - subtotalNeto);
+      }
+
+      // Garantizar cuadre exacto entre subtotal, IVA y total del CFDI
+      let subtotalFinal = subtotalNeto;
+      if (Math.abs(r2(subtotalFinal + iva) - total) > 0.01 && total >= iva) {
+        subtotalFinal = r2(total - iva);
       }
 
       const conceptosList = conceptosNodes.map(c => {
         const cant = c.getAttribute("Cantidad") || "1";
-        const desc = c.getAttribute("Descripcion") || "";
+        const desc = (c.getAttribute("Descripcion") || "").trim();
         return `${cant}x ${desc}`.trim();
       }).filter(Boolean);
 
@@ -1204,11 +1156,12 @@
         engine: "CFDI XML Nativo",
         origen_captura: "XML",
         fileName: file.name,
+        uuid,
         proveedor,
         fecha,
         numeros_referencia: refs.join(" | "),
         concepto: conceptosList.join("; ") || "Compra comprobada con CFDI XML",
-        subtotal,
+        subtotal: subtotalFinal,
         iva,
         total,
         cuenta_contable: cuentaSugerida
@@ -1216,7 +1169,7 @@
     }
 
     // =========================================================================
-    // MOTOR MULTIMODAL GEMINI 2.5 FLASH (.PDF, .TXT, .JPG, .PNG)
+    // MOTOR MULTIMODAL GEMINI 2.5 FLASH (.PDF, .TXT, .PNG, .JPG)
     // =========================================================================
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
@@ -1232,37 +1185,40 @@
 
     async function analizarDocumentoConGemini(file, ext, apiKey) {
       const parts = [];
-      const promptInstrucciones = `Eres un contador experto en México analizando un comprobante de compra de caja chica (ticket de compra, voucher de terminal bancaria, nota de remisión, recibo de DiDi/Uber o factura en PDF/TXT).
-Extrae con máxima precisión los datos solicitados en formato JSON estricto:
-1. proveedor: Nombre del comercio, establecimiento o prestador del servicio.
-2. fecha: Fecha de la operación en formato exacto YYYY-MM-DD (si no aparece el año, asume 2026).
-3. numeros_referencia: Todos los números clave detectados separados por " | " (Ej: Número de ticket, Folio, Referencia, Número de autorización bancaria, Últimos 4 dígitos de tarjeta, Operación, etc.).
-4. concepto: Lista clara y concisa de los artículos, conceptos o servicios adquiridos en la operación.
-5. subtotal: Cifra exacta del subtotal antes de IVA (número decimal). Si el ticket tiene precios con IVA incluido y desglosa el IVA aparte, calcula subtotal = total - iva. Si el ticket no desglosa IVA y es nota simple, subtotal = total.
-6. iva: Cifra exacta del IVA desglosado en el ticket/voucher (número decimal, 0 si no aparece desglosado o es tasa 0%).
-7. total: Cifra exacta total pagada en la operación (número decimal).
-8. cuenta_contable: Elige SOLO una de estas claves según el giro:
-   - "601.03" para movilidad, DiDi, Uber, gasolina, casetas, transporte, alimentos/viáticos de ruta.
-   - "601.04" para papelería, consumibles, tienda de conveniencia (Oxxo/7-Eleven), ferretería menor, insumos de oficina.
-   - "501.01" para materiales o costos directos de operación/obra/reclutamiento en campo.
-   - "601.02" para publicidad, impresiones promocionales o marketing.`;
+      const promptInstrucciones = `Eres un auditor y contador fiscal experto en México analizando un comprobante de gasto de caja chica (ticket de compra térmica, voucher de terminal bancaria, ticket generado en .txt, captura .png/.jpg, recibo de DiDi/Uber o factura en .pdf).
+Extrae con máxima exactitud los datos del documento en JSON estricto sin inventar cifras:
+1. proveedor: Nombre oficial o comercial del establecimiento/emisor.
+2. fecha: Fecha de la operación en formato exacto YYYY-MM-DD (si el ticket omite el año, asume 2026).
+3. numeros_referencia: Todos los identificadores numéricos relevantes separados por " | " (Ej: Ticket #, Folio, Referencia, Autorización bancaria, Operación, UUID si es PDF fiscal, Últimos 4 dígitos).
+4. uuid: Si el documento contiene un Folio Fiscal UUID de 36 caracteres (formato 8-4-4-4-12), extráelo en mayúsculas; de lo contrario devuelve "".
+5. concepto: Descripción exacta y concisa de los artículos o servicios cobrados en el comprobante.
+6. subtotal: Importe exacto antes de IVA (número decimal). Regla estricta: si el documento desglosa IVA explícitamente, subtotal debe ser igual a (total - iva). Si el ticket es nota simple o no desglosa IVA, subtotal = total y iva = 0.
+7. iva: Importe exacto del IVA desglosado en el comprobante (número decimal, 0 si no aparece desglosado o es tasa 0%).
+8. total: Importe total pagado en la operación (número decimal). Debe cumplirse siempre: subtotal + iva = total.
+9. cuenta_contable: Clasifica en UNA sola clave:
+   - "601.03" para movilidad, DiDi, Uber, taxi, gasolina, casetas, peajes, transporte o viáticos de traslado.
+   - "601.04" para papelería, consumibles, tienda de conveniencia (Oxxo, 7-Eleven), artículos de limpieza, ferretería menor e insumos de oficina.
+   - "501.01" para materiales o gastos directos operativos de obra o reclutamiento en campo.
+   - "601.02" para publicidad, lonas, volantes o marketing.`;
 
       parts.push({ text: promptInstrucciones });
 
       if (ext === "txt") {
-        const txtContent = await file.text();
-        parts.push({ text: `CONTENIDO DEL ARCHIVO TXT:\n${txtContent}` });
+        const rawTxt = await file.text();
+        const cleanTxt = rawTxt.replace(/\u0000/g, "").trim();
+        if (!cleanTxt) throw new Error("El archivo .txt está vacío.");
+        parts.push({ text: `CONTENIDO EXACTO DEL TICKET .TXT:\n${cleanTxt}` });
       } else {
         const base64Data = await fileToBase64(file);
         const mimeMap = {
           pdf: "application/pdf",
+          png: "image/png",
           jpg: "image/jpeg",
-          jpeg: "image/jpeg",
-          png: "image/png"
+          jpeg: "image/jpeg"
         };
         parts.push({
           inline_data: {
-            mime_type: mimeMap[ext] || file.type || "image/jpeg",
+            mime_type: mimeMap[ext] || file.type || "image/png",
             data: base64Data
           }
         });
@@ -1271,7 +1227,7 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
       const payload = {
         contents: [{ parts }],
         generationConfig: {
-          temperature: 0.1,
+          temperature: 0.0,
           responseMimeType: "application/json",
           responseSchema: {
             type: "OBJECT",
@@ -1279,13 +1235,14 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
               proveedor: { type: "STRING" },
               fecha: { type: "STRING" },
               numeros_referencia: { type: "STRING" },
+              uuid: { type: "STRING" },
               concepto: { type: "STRING" },
               subtotal: { type: "NUMBER" },
               iva: { type: "NUMBER" },
               total: { type: "NUMBER" },
               cuenta_contable: { type: "STRING" }
             },
-            required: ["proveedor", "fecha", "numeros_referencia", "concepto", "subtotal", "iva", "total", "cuenta_contable"]
+            required: ["proveedor", "fecha", "numeros_referencia", "uuid", "concepto", "subtotal", "iva", "total", "cuenta_contable"]
           }
         }
       };
@@ -1313,20 +1270,29 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
           const total = r2(parsed.total || 0);
           const iva = r2(parsed.iva || 0);
           let subtotal = r2(parsed.subtotal || 0);
-          if (subtotal === 0 && total > 0) {
-            subtotal = r2(total - iva);
+
+          // Cuadre exacto garantizado: subtotal + iva === total
+          if (total > 0 && Math.abs(r2(subtotal + iva) - total) > 0.01) {
+            subtotal = total >= iva ? r2(total - iva) : total;
           }
 
           const validCuentas = ["601.03", "601.04", "501.01", "601.02"];
           const cuenta = validCuentas.includes(parsed.cuenta_contable) ? parsed.cuenta_contable : "601.04";
+          const uuidClean = (parsed.uuid || "").trim().toUpperCase();
+
+          let refs = (parsed.numeros_referencia || "").trim();
+          if (uuidClean && !refs.toUpperCase().includes(uuidClean)) {
+            refs = refs ? `${refs} | UUID: ${uuidClean}` : `UUID: ${uuidClean}`;
+          }
 
           return {
             engine: `IA (${modelName})`,
             origen_captura: ext.toUpperCase(),
             fileName: file.name,
+            uuid: uuidClean,
             proveedor: (parsed.proveedor || "Establecimiento").trim(),
             fecha: /^\d{4}-\d{2}-\d{2}$/.test(parsed.fecha) ? parsed.fecha : new Date().toISOString().split("T")[0],
-            numeros_referencia: (parsed.numeros_referencia || "").trim(),
+            numeros_referencia: refs,
             concepto: (parsed.concepto || "Consumo comprobado").trim(),
             subtotal,
             iva,
@@ -1441,6 +1407,7 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
       document.getElementById("gasto-concepto").value = d.concepto || "";
       document.getElementById("gasto-origen-tipo").value = d.origen_captura || "IA";
       document.getElementById("gasto-archivo-nombre").value = d.fileName || "";
+      document.getElementById("gasto-uuid-cfdi").value = d.uuid || "";
 
       document.getElementById("ext-engine-label").innerText = `Leído vía ${d.engine}`;
       document.getElementById("ext-filename-badge").innerText = d.fileName;
@@ -1449,6 +1416,7 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
       document.getElementById("ext-preview-iva").innerText = `$${r2(d.iva).toLocaleString("es-MX", { minimumFractionDigits: 2 })}`;
       document.getElementById("ext-preview-total").innerText = `$${r2(d.total).toLocaleString("es-MX", { minimumFractionDigits: 2 })}`;
       summaryCard.classList.remove("hidden");
+      validarCuadreFormularioGasto();
 
       const pendientesRestantes = batchQueue.filter((q, i) => i !== idx && q.status === "ready").length;
       document.getElementById("btn-submit-gasto-text").innerText = pendientesRestantes > 0
@@ -1457,7 +1425,7 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
     }
 
     // =========================================================================
-    // SUBMIT 1: SALDOS INICIALES DE APERTURA
+    // SUBMIT 1: SALDOS INICIALES DE APERTURA (CON VALIDACIÓN DE INTEGRIDAD)
     // =========================================================================
     document.getElementById("form-apertura").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1469,9 +1437,13 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
       const caja = r2(document.getElementById("apertura-caja").value);
       const totalCapital = r2(bancos + caja);
 
-      if (totalCapital <= 0) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
         btn.disabled = false;
-        return alert("Ingresa al menos un saldo inicial mayor a $0.00");
+        return alert("Selecciona una fecha de apertura válida.");
+      }
+      if (bancos < 0 || caja < 0 || totalCapital <= 0) {
+        btn.disabled = false;
+        return alert("Ingresa montos positivos válidos mayores a $0.00.");
       }
 
       try {
@@ -1516,7 +1488,7 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
     });
 
     // =========================================================================
-    // SUBMIT 2: FONDEO / REPOSICIÓN DESDE BANCOS
+    // SUBMIT 2: FONDEO / REPOSICIÓN DESDE BANCOS (CON VALIDACIÓN DE INTEGRIDAD)
     // =========================================================================
     document.getElementById("form-fondeo").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1526,6 +1498,11 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
       const fecha = document.getElementById("fondeo-fecha").value;
       const monto = r2(document.getElementById("fondeo-monto").value);
       const concepto = document.getElementById("fondeo-concepto").value.trim();
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || monto <= 0 || !concepto) {
+        btn.disabled = false;
+        return alert("Verifica que la fecha, el monto mayor a $0.00 y el concepto sean válidos.");
+      }
 
       try {
         const docRef = await addDoc(collection(db, "petty_cash_ledger"), {
@@ -1560,7 +1537,7 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
     });
 
     // =========================================================================
-    // SUBMIT 3: COMPROBACIÓN DE GASTO + GENERACIÓN AUTOMÁTICA DE ACUSE DIGITAL
+    // SUBMIT 3: COMPROBACIÓN DE GASTO + VALIDACIÓN INTEGRIDAD + ACUSE DIGITAL
     // =========================================================================
     document.getElementById("form-gasto").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1577,6 +1554,47 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
       const concepto = document.getElementById("gasto-concepto").value.trim();
       const origenCaptura = document.getElementById("gasto-origen-tipo").value || "MANUAL";
       const archivoNombre = document.getElementById("gasto-archivo-nombre").value || "";
+      const uuidCfdi = document.getElementById("gasto-uuid-cfdi").value.trim().toUpperCase();
+
+      // 1. Validaciones estrictas de integridad numérica y de campos
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        btn.disabled = false;
+        return alert("La fecha de operación no es válida.");
+      }
+      if (!proveedor || !concepto) {
+        btn.disabled = false;
+        return alert("Proveedor y conceptos detallados son obligatorios.");
+      }
+      if (subtotal < 0 || iva < 0 || total <= 0) {
+        btn.disabled = false;
+        return alert("Los importes no pueden ser negativos y el Total debe ser mayor a $0.00.");
+      }
+      if (!validarCuadreFormularioGasto()) {
+        btn.disabled = false;
+        return alert("El Subtotal + IVA no coincide con el Total de la operación. Corrige o presiona 'Cuadrar Subtotal'.");
+      }
+
+      // 2. Prevención de duplicados en la misma empresa
+      const duplicado = movimientosCaja.find((m) => {
+        if (m.tipo !== "GASTO") return false;
+        if (uuidCfdi && (m.uuid === uuidCfdi || (m.numeros_referencia || "").toUpperCase().includes(uuidCfdi))) {
+          return true;
+        }
+        const mismoImporte = r2(m.total) === total && m.fecha === fecha;
+        const mismoProv = (m.proveedor || "").trim().toLowerCase() === proveedor.toLowerCase();
+        const mismaRef = numerosRef && (m.numeros_referencia || "").trim().toLowerCase() === numerosRef.toLowerCase();
+        return mismoImporte && mismoProv && mismaRef;
+      });
+
+      if (duplicado) {
+        const continuar = confirm(
+          `ATENCIÓN DE INTEGRIDAD: Ya existe un gasto registrado con los mismos datos (${duplicado.fecha} | ${duplicado.proveedor} | $${Number(duplicado.total).toFixed(2)}). ¿Confirmas que NO es un duplicado y deseas registrarlo de todas formas?`
+        );
+        if (!continuar) {
+          btn.disabled = false;
+          return;
+        }
+      }
 
       const conceptoPoliza = numerosRef ? `${concepto} [${numerosRef}]` : concepto;
 
@@ -1587,6 +1605,7 @@ Extrae con máxima precisión los datos solicitados en formato JSON estricto:
           fecha,
           concepto,
           numeros_referencia: numerosRef,
+          uuid: uuidCfdi,
           proveedor,
           cuenta_contable: cuenta,
           subtotal,

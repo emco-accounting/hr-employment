@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-950">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estados Financieros Ejecutivos | ContaCore EMCO</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print,
+      header,
+      #auth-shield,
+      #modal-drilldown,
+      #modal-huerfanas {
+        display: none !important;
+      }
+      main {
+        padding: 0 !important;
+        max-width: 100% !important;
+        overflow: visible !important;
+      }
+      .print-sheet {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+        margin-bottom: 16px !important;
+      }
+      .print-sheet * {
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+      }
+      .print-header-only {
+        display: flex !important;
+      }
+    }
+  </style>
+</head>
+<body class="h-full text-slate-100 flex flex-col bg-gradient-to-b from-slate-900 to-slate-950 font-sans antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- OVERLAY AUTORIZACIÓN -->
+  <div id="auth-shield" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center gap-4 transition-opacity duration-300">
+    <div class="w-16 h-16 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 animate-pulse flex items-center justify-center">
+      <i class="ph-bold ph-chart-line-up text-indigo-400 text-3xl"></i>
+    </div>
+    <p class="text-xs text-slate-400 font-mono">Sincronizando Libro Mayor y Estados Financieros...</p>
+  </div>
+
+  <!-- BARRA DE NAVEGACIÓN -->
+  <header class="bg-slate-900/85 border-b border-slate-800 px-6 md:px-8 py-4 flex flex-wrap justify-between items-center gap-4 backdrop-blur-md sticky top-0 z-20 no-print">
+    <div class="flex items-center gap-3">
+      <a id="btn-back-portal" href="portal_catalogo.html" class="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition" title="Volver al Portal Maestro">
+        <i class="ph-bold ph-arrow-left text-lg"></i>
+      </a>
+      <div>
+        <h2 class="text-base md:text-lg font-bold text-white tracking-tight flex items-center gap-2 flex-wrap">
+          <span>Estados Financieros Ejecutivos</span>
+          <span id="header-tenant-badge" class="px-2 py-0.5 rounded text-[10px] font-mono border">--</span>
+        </h2>
+        <span class="text-xs text-slate-400 font-mono">
+          Entidad: <strong id="header-company-name" class="text-slate-200">--</strong> &bull;
+          <span id="live-sync-status" class="text-emerald-400 inline-flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> En vivo (emco-accounting)
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="abrirAuditoriaHuerfanas()" class="bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5" title="Detectar y anular pólizas cuyos comprobantes fueron borrados en CxC, CxP o Caja Chica">
+        <i class="ph-bold ph-broom text-base"></i> Integridad / Huérfanas
+      </button>
+      <button onclick="exportarEstadosExcel()" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+        <i class="ph-bold ph-microsoft-excel-logo text-base"></i> Exportar Excel
+      </button>
+      <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-lg shadow-indigo-600/20">
+        <i class="ph-bold ph-printer text-base"></i> Imprimir / PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- CUERPO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8 space-y-6 overflow-y-auto">
+
+    <!-- ENCABEZADO SOLO PARA IMPRESIÓN -->
+    <div class="hidden print-header-only justify-between items-end border-b-2 border-slate-900 pb-4 mb-4">
+      <div>
+        <p class="text-[10px] font-mono uppercase tracking-widest text-slate-600 font-bold">ContaCore EMCO &bull; Información Financiera NIF</p>
+        <h1 id="print-company-title" class="text-xl font-extrabold text-slate-900 mt-0.5">--</h1>
+        <p id="print-period-label" class="text-xs font-mono text-slate-700 mt-0.5">Periodo: --</p>
+      </div>
+      <div class="text-right font-mono text-[11px] text-slate-600">
+        <p>Base de Datos: emco-accounting</p>
+        <p id="print-generated-at">Emitido: --</p>
+      </div>
+    </div>
+
+    <!-- BANNER DE ADVERTENCIA DE INTEGRIDAD (CUENTAS FUERA DE CATÁLOGO O RANGO INVÁLIDO) -->
+    <div id="integrity-warning-banner" class="hidden bg-rose-500/10 border border-rose-500/40 rounded-2xl p-4 text-xs text-rose-200 flex items-center justify-between gap-3 no-print">
+      <div class="flex items-center gap-2.5">
+        <i class="ph-bold ph-warning-octagon text-rose-400 text-xl"></i>
+        <span id="integrity-warning-text">Alerta de integridad detectada.</span>
+      </div>
+    </div>
+
+    <!-- PANEL DE CONTROL: SELECTOR TRI-EMPRESA + PERIODO -->
+    <section class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 md:p-5 space-y-4 no-print">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <!-- Selector Tri-Modal -->
+        <div class="space-y-1.5">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Modalidad Empresarial</span>
+          <div id="mode-selector-group" class="inline-flex flex-wrap gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+            <!-- Botones dinámicos según permisos RBAC -->
+          </div>
+        </div>
+
+        <!-- Filtros de Fecha y Atajos -->
+        <div class="flex flex-wrap items-end gap-3">
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Atajo de Periodo</label>
+            <select id="select-preset-periodo" onchange="aplicarAtajoPeriodo(this.value)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 font-semibold outline-none focus:border-indigo-500">
+              <option value="MES_ACTUAL">Mes Actual</option>
+              <option value="MES_ANTERIOR">Mes Anterior</option>
+              <option value="YTD">Acumulado Año (YTD)</option>
+              <option value="HISTORICO" selected>Histórico Completo (Todo)</option>
+              <option value="PERSONALIZADO">Rango Personalizado</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Desde (P&amp;L)</label>
+            <input type="date" id="filter-fecha-inicio" onchange="onManualDateChange()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none focus:border-indigo-500">
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Corte Al (Balance / P&amp;L)</label>
+            <input type="date" id="filter-fecha-corte" onchange="onManualDateChange()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none focus:border-indigo-500">
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Navegación de Reportes -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/80">
+        <div class="inline-flex gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button type="button" onclick="cambiarTabReporte('AMBOS')" id="tab-AMBOS" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white">
+            Vista Ejecutiva Completa
+          </button>
+          <button type="button" onclick="cambiarTabReporte('PL')" id="tab-PL" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
+            Estado de Resultados (P&amp;L)
+          </button>
+          <button type="button" onclick="cambiarTabReporte('BG')" id="tab-BG" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
+            Balance General
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggle-ocultar-ceros" onchange="recalcularYRenderizar()" class="rounded bg-slate-950 border-slate-700 text-indigo-500 focus:ring-0">
+            <span>Ocultar cuentas en $0.00</span>
+          </label>
+          <span class="text-slate-600">|</span>
+          <span id="badge-polizas-count" class="text-indigo-300">0 pólizas vigentes</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TARJETAS KPI EJECUTIVAS -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 print-sheet">
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase font-semibold">
+          <span>Ingresos del Periodo</span>
+          <i class="ph-bold ph-trend-up text-emerald-400 text-base no-print"></i>
+        </div>
+        <p id="kpi-ingresos" class="text-2xl font-bold font-mono text-emerald-400 mt-2">$0.00</p>
+        <span id="kpi-ingresos-sub" class="text-[11px] text-slate-500 mt-1 block">Cuentas 401.xx - 402.xx</span>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 print-sheet">
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase font-semibold">
+          <span>Utilidad / Pérdida Neta</span>
+          <i class="ph-bold ph-coins text-indigo-400 text-base no-print"></i>
+        </div>
+        <p id="kpi-utilidad" class="text-2xl font-bold font-mono text-white mt-2">$0.00</p>
+        <span id="kpi-margen-sub" class="text-[11px] font-mono text-slate-400 mt-1 block">Margen Neto: 0.0%</span>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 print-sheet">
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase font-semibold">
+          <span>Activo Total al Corte</span>
+          <i class="ph-bold ph-buildings text-amber-400 text-base no-print"></i>
+        </div>
+        <p id="kpi-activo-total" class="text-2xl font-bold font-mono text-amber-300 mt-2">$0.00</p>
+        <span id="kpi-disponible-sub" class="text-[11px] font-mono text-slate-400 mt-1 block">Caja + Bancos: $0.00</span>
+      </div>
+
+      <div id="kpi-cuadre-card" class="bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-5 print-sheet">
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase font-semibold">
+          <span>Equilibrio Contable</span>
+          <span id="kpi-cuadre-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">CUADRADO</span>
+        </div>
+        <p id="kpi-diferencia-cuadre" class="text-2xl font-bold font-mono text-emerald-400 mt-2">$0.00</p>
+        <span class="text-[11px] text-slate-400 mt-1 block">Activo − (Pasivo + Capital)</span>
+      </div>
+    </section>
+
+    <!-- BLOQUE 1: ESTADO DE RESULTADOS (P&L) -->
+    <section id="section-estado-resultados" class="bg-slate-900/85 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl print-sheet">
+      <div class="px-6 py-4 bg-slate-950/80 border-b border-slate-800 flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <i class="ph-bold ph-chart-bar text-indigo-400 no-print"></i>
+            <span>Estado de Resultados Integral</span>
+          </h3>
+          <p id="subtitle-pl" class="text-xs font-mono text-slate-400 mt-0.5">Flujo operativo del periodo seleccionado &bull; Haz clic en cualquier cuenta para auditar pólizas</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-mono text-[11px]">NIF B-3</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead id="thead-pl" class="bg-slate-950/60 text-slate-400 font-mono text-[11px] uppercase border-b border-slate-800">
+            <!-- Encabezado dinámico (1 columna en modo individual, 3 columnas en Consolidado) -->
+          </thead>
+          <tbody id="tbody-pl" class="divide-y divide-slate-800/50">
+            <tr><td colspan="4" class="p-8 text-center text-slate-500 font-mono">Calculando Estado de Resultados...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BLOQUE 2: BALANCE GENERAL (ESTADO DE SITUACIÓN FINANCIERA) -->
+    <section id="section-balance-general" class="bg-slate-900/85 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl print-sheet">
+      <div class="px-6 py-4 bg-slate-950/80 border-b border-slate-800 flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <i class="ph-bold ph-scales text-amber-400 no-print"></i>
+            <span>Balance General (Estado de Situación Financiera)</span>
+          </h3>
+          <p id="subtitle-bg" class="text-xs font-mono text-slate-400 mt-0.5">Saldos acumulados al corte seleccionado &bull; Incluye utilidad/pérdida histórica del ejercicio</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono text-[11px]">NIF B-6</span>
+      </div>
+
+      <!-- Contenedor adaptable: 2 columnas en vista individual, tabla comparativa completa en Consolidado -->
+      <div id="container-balance-general" class="p-0">
+        <div class="p-8 text-center text-slate-500 font-mono text-xs">Calculando Balance General...</div>
+      </div>
+    </section>
+
+    <!-- BLOQUE DE FIRMAS (VISIBLE EN IMPRESIÓN) -->
+    <section class="hidden print-header-only grid-cols-3 gap-8 pt-12 pb-4 text-center text-xs text-slate-700">
+      <div>
+        <div class="border-t border-slate-500 pt-2 font-bold">Elaboró / Contabilidad</div>
+        <p class="text-[10px] text-slate-500 mt-0.5">ContaCore EMCO</p>
+      </div>
+      <div>
+        <div class="border-t border-slate-500 pt-2 font-bold">Revisó Administración</div>
+        <p class="text-[10px] text-slate-500 mt-0.5">Control Financiero</p>
+      </div>
+      <div>
+        <div class="border-t border-slate-500 pt-2 font-bold">Autorizó Dirección General</div>
+        <p class="text-[10px] text-slate-500 mt-0.5">Vo. Bo. Ejecutivo</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DE AUDITORÍA / DRILL-DOWN POR CUENTA CONTABLE -->
+  <div id="modal-drilldown" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-indigo-500/30 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-start border-b border-slate-800 pb-3">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-wider text-indigo-400 font-bold">Auxiliar de Mayor &bull; Auditoría de Pólizas</span>
+          <h4 id="drilldown-title" class="text-base font-bold text-white mt-0.5">101.01 - Caja Chica</h4>
+          <p id="drilldown-subtitle" class="text-xs font-mono text-slate-400 mt-0.5">--</p>
+        </div>
+        <button onclick="cerrarDrilldown()" class="text-slate-400 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <div class="overflow-y-auto flex-1 border border-slate-800 rounded-xl">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-950 text-slate-400 font-mono text-[10px] uppercase sticky top-0 border-b border-slate-800">
+            <tr>
+              <th class="p-3">Fecha</th>
+              <th class="p-3">Folio Póliza</th>
+              <th class="p-3">Empresa</th>
+              <th class="p-3">Módulo</th>
+              <th class="p-3">Concepto / Referencia</th>
+              <th class="p-3 text-right">Debe (+)</th>
+              <th class="p-3 text-right">Haber (-)</th>
+              <th class="p-3 text-center">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="drilldown-tbody" class="divide-y divide-slate-800/60 font-sans">
+            <!-- Filas dinámicas -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-800 font-mono text-xs">
+        <div class="flex gap-4">
+          <span class="text-slate-400">Suma Debe: <strong id="drilldown-sum-debe" class="text-emerald-400">$0.00</strong></span>
+          <span class="text-slate-400">Suma Haber: <strong id="drilldown-sum-haber" class="text-rose-400">$0.00</strong></span>
+        </div>
+        <button onclick="cerrarDrilldown()" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-semibold">Cerrar Auxiliar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE AUDITORÍA Y SANEAMIENTO DE PÓLIZAS HUÉRFANAS (BORRADAS EN CXC / CXP / CAJA) -->
+  <div id="modal-huerfanas" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-amber-500/30 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-start border-b border-slate-800 pb-3">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold">Integridad Referencial &bull; Libro Mayor vs Módulos Operativos</span>
+          <h4 class="text-base font-bold text-white mt-0.5">Pólizas Vigentes sin Comprobante Origen (CxC / CxP / Caja Chica)</h4>
+          <p id="huerfanas-subtitle" class="text-xs font-mono text-slate-400 mt-0.5">Analizando integridad referencial entre colecciones...</p>
+        </div>
+        <button onclick="cerrarModalHuerfanas()" class="text-slate-400 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+
+      <div class="overflow-y-auto flex-1 border border-slate-800 rounded-xl">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-950 text-slate-400 font-mono text-[10px] uppercase sticky top-0 border-b border-slate-800">
+            <tr>
+              <th class="p-3">Fecha</th>
+              <th class="p-3">Empresa</th>
+              <th class="p-3">Módulo Origen</th>
+              <th class="p-3">Concepto Póliza</th>
+              <th class="p-3">ID Doc. Borrado</th>
+              <th class="p-3 text-right">Importe</th>
+              <th class="p-3 text-center">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="huerfanas-tbody" class="divide-y divide-slate-800/60 font-sans">
+            <tr><td colspan="7" class="p-8 text-center text-slate-500 font-mono">Escaneando base de datos...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-800 font-mono text-xs">
+        <span id="huerfanas-resumen" class="text-slate-400">0 pólizas huérfanas detectadas</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="cerrarModalHuerfanas()" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-semibold">Cerrar</button>
+          <button type="button" id="btn-anular-todas-huerfanas" onclick="anularTodasLasHuerfanas()" disabled class="px-4 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white rounded-xl font-semibold transition flex items-center gap-1.5">
+            <i class="ph-bold ph-trash"></i> Anular Todas las Huérfanas
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, getDoc, getDocs, query, where, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { CATALOGO_CUENTAS, anularPolizasPorIds } from "./contabilidad_core.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDg3sOINhPnnBsNQVkIFweGA0dTHTqTGeM",
+      authDomain: "contabilidad-general-hr-emco.firebaseapp.com",
+      projectId: "contabilidad-general-hr-emco",
+      storageBucket: "contabilidad-general-hr-emco.firebasestorage.app",
+      messagingSenderId: "392195682754",
+      appId: "1:392195682754:web:b8407240ba61caa1cb265b",
+      measurementId: "G-28RS9BPBYG"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app, "emco-accounting");
+
+    const EMPRESAS = {
+      cesar_gonzalez: {
+        name: "Cesar Geovanni Gonzalez Contreras",
+        short: "CESAR GEOVANNI",
+        badge: "bg-blue-500/10 text-blue-400 border-blue-500/20"
+      },
+      hr_employment: {
+        name: "HR Employment",
+        short: "HR EMPLOYMENT",
+        badge: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+      },
+      CONSOLIDADO: {
+        name: "Consolidado Grupo EMCO (Ambas Empresas)",
+        short: "CONSOLIDADO EMCO",
+        badge: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30"
+      }
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let activeMode = urlParams.get("empresa") || localStorage.getItem("active_company_id") || "cesar_gonzalez";
+    let currentUser = null;
+    let canConsolidate = false;
+    let allowedCompanyIds = [];
+    let allPolizasVigentes = [];
+    let currentReportTab = "AMBOS";
+    let lastReportSnapshot = null;
+    let polizasHuerfanasDetectadas = [];
+
+    const r2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+    const fmtMoney = (n) => {
+      const val = r2(n);
+      const neg = val < 0;
+      const absStr = Math.abs(val).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return neg ? `-$${absStr}` : `$${absStr}`;
+    };
+
+    // Formateador de fecha estrictamente local (evita desfase de 1 día por zona horaria UTC)
+    function formatLocalDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      const shield = document.getElementById("auth-shield");
+      if (!user) {
+        window.location.replace("index.html");
+        return;
+      }
+
+      try {
+        const staffSnap = await getDoc(doc(db, "staff_users", user.uid));
+        if (!staffSnap.exists() || staffSnap.data().status !== "ACTIVE") {
+          await signOut(auth);
+          window.location.replace("index.html");
+          return;
+        }
+
+        currentUser = staffSnap.data();
+        const allowed = currentUser.allowed_companies || ["*"];
+        const isSuper = currentUser.role_id === "SUPERADMIN";
+
+        allowedCompanyIds = ["cesar_gonzalez", "hr_employment"].filter(
+          (id) => isSuper || allowed.includes("*") || allowed.includes(id)
+        );
+        canConsolidate = isSuper || allowed.includes("*") || allowedCompanyIds.length >= 2;
+
+        if (activeMode === "CONSOLIDADO" && !canConsolidate) {
+          activeMode = allowedCompanyIds[0] || "cesar_gonzalez";
+        } else if (activeMode !== "CONSOLIDADO" && !allowedCompanyIds.includes(activeMode)) {
+          activeMode = allowedCompanyIds[0] || "cesar_gonzalez";
+        }
+
+        renderModeButtons();
+        actualizarHeader();
+        aplicarAtajoPeriodo("HISTORICO", false);
+        iniciarStreamLibroMayor();
+
+        shield.classList.add("opacity-0", "pointer-events-none");
+        setTimeout(() => shield.classList.add("hidden"), 300);
+      } catch (err) {
+        console.error("Error de autenticación en Estados Financieros:", err);
+      }
+    });
+
+    function renderModeButtons() {
+      const container = document.getElementById("mode-selector-group");
+      const botones = [];
+
+      if (allowedCompanyIds.includes("cesar_gonzalez")) {
+        botones.push({ id: "cesar_gonzalez", label: "Cesar Geovanni", icon: "ph-user-focus" });
+      }
+      if (allowedCompanyIds.includes("hr_employment")) {
+        botones.push({ id: "hr_employment", label: "HR Employment", icon: "ph-buildings" });
+      }
+      if (canConsolidate) {
+        botones.push({ id: "CONSOLIDADO", label: "Consolidado (Ambas)", icon: "ph-intersect-three" });
+      }
+
+      container.innerHTML = botones.map((b) => {
+        const active = activeMode === b.id;
+        const cls = active
+          ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/25 font-bold"
+          : "text-slate-400 hover:text-white hover:bg-slate-900 font-medium";
+        return `
+          <button type="button" onclick="seleccionarModalidad('${b.id}')"
+            class="px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 ${cls}">
+            <i class="ph-bold ${b.icon}"></i>
+            <span>${b.label}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    window.seleccionarModalidad = (modeId) => {
+      activeMode = modeId;
+      if (modeId !== "CONSOLIDADO") {
+        localStorage.setItem("active_company_id", modeId);
+      }
+      renderModeButtons();
+      actualizarHeader();
+      recalcularYRenderizar();
+    };
+
+    function actualizarHeader() {
+      const info = EMPRESAS[activeMode] || EMPRESAS.cesar_gonzalez;
+      document.getElementById("header-company-name").innerText = info.name;
+      document.getElementById("print-company-title").innerText = info.name;
+      const badge = document.getElementById("header-tenant-badge");
+      badge.innerText = info.short;
+      badge.className = `px-2 py-0.5 rounded text-[10px] font-mono border ${info.badge}`;
+
+      const backEmpresa = activeMode === "CONSOLIDADO"
+        ? (localStorage.getItem("active_company_id") || "cesar_gonzalez")
+        : activeMode;
+      document.getElementById("btn-back-portal").href = `portal_catalogo.html?empresa=${encodeURIComponent(backEmpresa)}`;
+    }
+
+    // Stream en tiempo real sobre accounting_ledger
+    function iniciarStreamLibroMayor() {
+      const q = query(collection(db, "accounting_ledger"), where("estatus", "==", "VIGENTE"));
+      onSnapshot(q, (snap) => {
+        const lista = [];
+        snap.forEach((docSnap) => {
+          lista.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        lista.sort((a, b) => (a.fecha || "").localeCompare(b.fecha || ""));
+        allPolizasVigentes = lista;
+        recalcularYRenderizar();
+      }, (err) => {
+        console.error("Error leyendo accounting_ledger:", err);
+        document.getElementById("live-sync-status").innerHTML =
+          `<span class="text-rose-400">Error de conexión con Firestore</span>`;
+      });
+    }
+
+    window.aplicarAtajoPeriodo = (preset, triggerRender = true) => {
+      const hoy = new Date();
+      const yyyy = hoy.getFullYear();
+      const mm = String(hoy.getMonth() + 1).padStart(2, "0");
+      const hoyStr = formatLocalDate(hoy);
+
+      const inpInicio = document.getElementById("filter-fecha-inicio");
+      const inpCorte = document.getElementById("filter-fecha-corte");
+
+      if (preset === "MES_ACTUAL") {
+        inpInicio.value = `${yyyy}-${mm}-01`;
+        inpCorte.value = hoyStr;
+      } else if (preset === "MES_ANTERIOR") {
+        const prevFirst = new Date(yyyy, hoy.getMonth() - 1, 1);
+        const prevLast = new Date(yyyy, hoy.getMonth(), 0);
+        inpInicio.value = formatLocalDate(prevFirst);
+        inpCorte.value = formatLocalDate(prevLast);
+      } else if (preset === "YTD") {
+        inpInicio.value = `${yyyy}-01-01`;
+        inpCorte.value = hoyStr;
+      } else if (preset === "HISTORICO") {
+        inpInicio.value = "";
+        inpCorte.value = hoyStr;
+      }
+
+      if (triggerRender) recalcularYRenderizar();
+    };
+
+    window.onManualDateChange = () => {
+      document.getElementById("select-preset-periodo").value = "PERSONALIZADO";
+      recalcularYRenderizar();
+    };
+
+    window.cambiarTabReporte = (tab) => {
+      currentReportTab = tab;
+      ["AMBOS", "PL", "BG"].forEach((t) => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white";
+        } else {
+          btn.className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white";
+        }
+      });
+
+      document.getElementById("section-estado-resultados").classList.toggle("hidden", tab === "BG");
+      document.getElementById("section-balance-general").classList.toggle("hidden", tab === "PL");
+    };
+
+    // Motor matemático local con detección de cuentas no catalogadas
+    function calcularModeloContable(targetCompanyId, fechaInicio, fechaCorte) {
+      const saldosBalance = {};
+      const saldosResultados = {};
+      const cuentasNoCatalogadas = new Set();
+
+      Object.keys(CATALOGO_CUENTAS).forEach((cod) => {
+        saldosBalance[cod] = { ...CATALOGO_CUENTAS[cod], debe: 0, haber: 0, saldo: 0 };
+        saldosResultados[cod] = { ...CATALOGO_CUENTAS[cod], debe: 0, haber: 0, saldo: 0 };
+      });
+
+      let polizasContadas = 0;
+
+      allPolizasVigentes.forEach((poliza) => {
+        if (targetCompanyId !== "CONSOLIDADO" && poliza.company_id !== targetCompanyId) return;
+        if (targetCompanyId === "CONSOLIDADO" && !allowedCompanyIds.includes(poliza.company_id)) return;
+        if (fechaCorte && poliza.fecha > fechaCorte) return;
+
+        polizasContadas++;
+        const enPeriodoPL = (!fechaInicio || poliza.fecha >= fechaInicio) && (!fechaCorte || poliza.fecha <= fechaCorte);
+
+        (poliza.movimientos || []).forEach((mov) => {
+          if (!saldosBalance[mov.cuenta]) {
+            cuentasNoCatalogadas.add(mov.cuenta);
+            saldosBalance[mov.cuenta] = {
+              codigo: mov.cuenta,
+              nombre: mov.nombre || `Cuenta Fuera de Catálogo (${mov.cuenta})`,
+              tipo: mov.tipo || "ACTIVO",
+              subtipo: "CIRCULANTE",
+              naturaleza: "DEUDORA",
+              debe: 0,
+              haber: 0,
+              saldo: 0
+            };
+          }
+
+          const cta = saldosBalance[mov.cuenta];
+          const debe = r2(mov.debe);
+          const haber = r2(mov.haber);
+          cta.debe = r2(cta.debe + debe);
+          cta.haber = r2(cta.haber + haber);
+
+          if (enPeriodoPL && ["INGRESO", "COSTO", "GASTO"].includes(cta.tipo)) {
+            if (!saldosResultados[mov.cuenta]) {
+              saldosResultados[mov.cuenta] = { ...cta, debe: 0, haber: 0, saldo: 0 };
+            }
+            saldosResultados[mov.cuenta].debe = r2(saldosResultados[mov.cuenta].debe + debe);
+            saldosResultados[mov.cuenta].haber = r2(saldosResultados[mov.cuenta].haber + haber);
+          }
+        });
+      });
+
+      const calcNeto = (item) =>
+        item.naturaleza === "DEUDORA" ? r2(item.debe - item.haber) : r2(item.haber - item.debe);
+
+      Object.values(saldosBalance).forEach((c) => { c.saldo = calcNeto(c); });
+      Object.values(saldosResultados).forEach((c) => { c.saldo = calcNeto(c); });
+
+      // Estado de Resultados
+      const ingresos = Object.values(saldosResultados).filter((c) => c.tipo === "INGRESO");
+      const costos = Object.values(saldosResultados).filter((c) => c.tipo === "COSTO");
+      const gastos = Object.values(saldosResultados).filter((c) => c.tipo === "GASTO");
+
+      const totalIngresos = r2(ingresos.reduce((a, c) => a + c.saldo, 0));
+      const totalCostos = r2(costos.reduce((a, c) => a + c.saldo, 0));
+      const utilidadBruta = r2(totalIngresos - totalCostos);
+      const totalGastos = r2(gastos.reduce((a, c) => a + c.saldo, 0));
+      const utilidadNeta = r2(utilidadBruta - totalGastos);
+
+      // Balance General
+      const activoCirculante = Object.values(saldosBalance).filter((c) => c.tipo === "ACTIVO" && c.subtipo === "CIRCULANTE");
+      const activoNoCirculante = Object.values(saldosBalance).filter((c) => c.tipo === "ACTIVO" && c.subtipo === "NO_CIRCULANTE");
+
+      const totalActivoCirculante = r2(activoCirculante.reduce((a, c) => a + c.saldo, 0));
+      const totalActivoNoCirculante = r2(
+        activoNoCirculante.reduce((a, c) => (c.naturaleza === "DEUDORA" ? a + c.saldo : a - c.saldo), 0)
+      );
+      const totalActivo = r2(totalActivoCirculante + totalActivoNoCirculante);
+
+      const pasivoCirculante = Object.values(saldosBalance).filter((c) => c.tipo === "PASIVO");
+      const totalPasivo = r2(pasivoCirculante.reduce((a, c) => a + c.saldo, 0));
+
+      const cuentasCapital = Object.values(saldosBalance).filter((c) => c.tipo === "CAPITAL");
+      const capitalBase = r2(cuentasCapital.reduce((a, c) => a + c.saldo, 0));
+
+      const ingHist = Object.values(saldosBalance).filter((c) => c.tipo === "INGRESO").reduce((a, c) => a + c.saldo, 0);
+      const cosHist = Object.values(saldosBalance).filter((c) => c.tipo === "COSTO").reduce((a, c) => a + c.saldo, 0);
+      const gasHist = Object.values(saldosBalance).filter((c) => c.tipo === "GASTO").reduce((a, c) => a + c.saldo, 0);
+      const utilidadEjercicioBalance = r2(ingHist - cosHist - gasHist);
+
+      const totalCapital = r2(capitalBase + utilidadEjercicioBalance);
+      const totalPasivoMasCapital = r2(totalPasivo + totalCapital);
+      const diferenciaCuadre = r2(totalActivo - totalPasivoMasCapital);
+
+      return {
+        polizasContadas,
+        cuentasNoCatalogadas: Array.from(cuentasNoCatalogadas),
+        saldosBalance,
+        saldosResultados,
+        pl: { ingresos, totalIngresos, costos, totalCostos, utilidadBruta, gastos, totalGastos, utilidadNeta },
+        bg: {
+          activoCirculante,
+          totalActivoCirculante,
+          activoNoCirculante,
+          totalActivoNoCirculante,
+          totalActivo,
+          pasivoCirculante,
+          totalPasivo,
+          cuentasCapital,
+          utilidadEjercicioBalance,
+          totalCapital,
+          totalPasivoMasCapital,
+          diferenciaCuadre,
+          estaCuadrado: diferenciaCuadre === 0
+        }
+      };
+    }
+
+    window.recalcularYRenderizar = () => {
+      const fechaInicio = document.getElementById("filter-fecha-inicio").value;
+      const fechaCorte = document.getElementById("filter-fecha-corte").value;
+      const ocultarCeros = document.getElementById("toggle-ocultar-ceros").checked;
+
+      const warnBanner = document.getElementById("integrity-warning-banner");
+      const warnText = document.getElementById("integrity-warning-text");
+
+      if (fechaInicio && fechaCorte && fechaInicio > fechaCorte) {
+        warnText.innerText = `Rango de fechas inválido: La fecha inicial (${fechaInicio}) es posterior a la fecha de corte (${fechaCorte}).`;
+        warnBanner.classList.remove("hidden");
+      } else {
+        warnBanner.classList.add("hidden");
+      }
+
+      const modeloPrincipal = calcularModeloContable(activeMode, fechaInicio, fechaCorte);
+      const modeloCesar = activeMode === "CONSOLIDADO" ? calcularModeloContable("cesar_gonzalez", fechaInicio, fechaCorte) : null;
+      const modeloHR = activeMode === "CONSOLIDADO" ? calcularModeloContable("hr_employment", fechaInicio, fechaCorte) : null;
+
+      if (modeloPrincipal.cuentasNoCatalogadas.length > 0) {
+        warnText.innerText = `Integridad: Se detectaron cuentas fuera de catálogo (${modeloPrincipal.cuentasNoCatalogadas.join(", ")}) incluidas temporalmente en Activo Circulante.`;
+        warnBanner.classList.remove("hidden");
+      }
+
+      lastReportSnapshot = {
+        mode: activeMode,
+        fechaInicio,
+        fechaCorte,
+        principal: modeloPrincipal,
+        cesar: modeloCesar,
+        hr: modeloHR
+      };
+
+      const rangoTexto = fechaInicio
+        ? `Del ${fechaInicio} al ${fechaCorte || "Hoy"}`
+        : `Acumulado histórico al ${fechaCorte || "Hoy"}`;
+      document.getElementById("print-period-label").innerText = `Periodo P&L: ${rangoTexto} | Corte Balance: ${fechaCorte || "Hoy"}`;
+      document.getElementById("print-generated-at").innerText = `Emitido: ${new Date().toLocaleString("es-MX")}`;
+      document.getElementById("badge-polizas-count").innerText = `${modeloPrincipal.polizasContadas} pólizas vigentes`;
+
+      // Actualizar KPIs
+      const { pl, bg } = modeloPrincipal;
+      document.getElementById("kpi-ingresos").innerText = fmtMoney(pl.totalIngresos);
+
+      const kpiUtil = document.getElementById("kpi-utilidad");
+      kpiUtil.innerText = fmtMoney(pl.utilidadNeta);
+      kpiUtil.className = `text-2xl font-bold font-mono mt-2 ${pl.utilidadNeta >= 0 ? "text-emerald-400" : "text-rose-400"}`;
+
+      const margen = pl.totalIngresos > 0 ? ((pl.utilidadNeta / pl.totalIngresos) * 100).toFixed(1) : "0.0";
+      document.getElementById("kpi-margen-sub").innerText = `Margen Neto: ${margen}%`;
+
+      document.getElementById("kpi-activo-total").innerText = fmtMoney(bg.totalActivo);
+      const cajaMasBancos = r2((modeloPrincipal.saldosBalance["101.01"]?.saldo || 0) + (modeloPrincipal.saldosBalance["102.01"]?.saldo || 0));
+      document.getElementById("kpi-disponible-sub").innerText = `Caja + Bancos: ${fmtMoney(cajaMasBancos)}`;
+
+      const cuadreCard = document.getElementById("kpi-cuadre-card");
+      const cuadreBadge = document.getElementById("kpi-cuadre-badge");
+      const cuadreDiff = document.getElementById("kpi-diferencia-cuadre");
+      cuadreDiff.innerText = fmtMoney(bg.diferenciaCuadre);
+
+      if (bg.estaCuadrado) {
+        cuadreCard.className = "bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-5 print-sheet";
+        cuadreBadge.innerText = "CUADRADO 100%";
+        cuadreBadge.className = "px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+        cuadreDiff.className = "text-2xl font-bold font-mono text-emerald-400 mt-2";
+      } else {
+        cuadreCard.className = "bg-slate-900/80 border border-rose-500/40 rounded-2xl p-5 print-sheet";
+        cuadreBadge.innerText = "DESCUADRE";
+        cuadreBadge.className = "px-2 py-0.5 rounded text-[10px] font-mono bg-rose-500/15 text-rose-400 border border-rose-500/30";
+        cuadreDiff.className = "text-2xl font-bold font-mono text-rose-400 mt-2";
+      }
+
+      renderEstadoResultados(modeloPrincipal, modeloCesar, modeloHR, ocultarCeros);
+      renderBalanceGeneral(modeloPrincipal, modeloCesar, modeloHR, ocultarCeros);
+    };
+
+    // =========================================================================
+    // RENDERIZADO ESTADO DE RESULTADOS (INDIVIDUAL O CONSOLIDADO 3 COLUMNAS)
+    // =========================================================================
+    function renderEstadoResultados(principal, cesar, hr, ocultarCeros) {
+      const esConsolidado = activeMode === "CONSOLIDADO";
+      const thead = document.getElementById("thead-pl");
+      const tbody = document.getElementById("tbody-pl");
+
+      if (esConsolidado) {
+        thead.innerHTML = `
+          <tr>
+            <th class="p-3.5 w-24">Cuenta</th>
+            <th class="p-3.5">Rubro / Concepto Contable</th>
+            <th class="p-3.5 text-right text-blue-300">Cesar Geovanni</th>
+            <th class="p-3.5 text-right text-emerald-300">HR Employment</th>
+            <th class="p-3.5 text-right text-indigo-300 font-bold">Consolidado EMCO</th>
+          </tr>
+        `;
+      } else {
+        thead.innerHTML = `
+          <tr>
+            <th class="p-3.5 w-24">Cuenta</th>
+            <th class="p-3.5">Rubro / Concepto Contable</th>
+            <th class="p-3.5 text-right w-36">% s/ Ingresos</th>
+            <th class="p-3.5 text-right w-44">Importe MXN</th>
+          </tr>
+        `;
+      }
+
+      const baseIngresos = principal.pl.totalIngresos;
+      const pctStr = (val) => (baseIngresos > 0 ? `${((val / baseIngresos) * 100).toFixed(1)}%` : "0.0%");
+
+      const buildRowCuenta = (cod) => {
+        const cP = principal.saldosResultados[cod];
+        const cC = cesar?.saldosResultados[cod];
+        const cH = hr?.saldosResultados[cod];
+
+        if (ocultarCeros && cP.saldo === 0 && (!cC || cC.saldo === 0) && (!cH || cH.saldo === 0)) {
+          return "";
+        }
+
+        if (esConsolidado) {
+          return `
+            <tr onclick="abrirDrilldownCuenta('${cod}', 'PL')" class="hover:bg-slate-800/50 cursor-pointer transition">
+              <td class="p-3 font-mono text-slate-400">${cod}</td>
+              <td class="p-3 text-slate-200">${cP.nombre}</td>
+              <td class="p-3 text-right font-mono text-slate-300">${fmtMoney(cC?.saldo || 0)}</td>
+              <td class="p-3 text-right font-mono text-slate-300">${fmtMoney(cH?.saldo || 0)}</td>
+              <td class="p-3 text-right font-mono font-semibold text-white">${fmtMoney(cP.saldo)}</td>
+            </tr>
+          `;
+        }
+
+        return `
+          <tr onclick="abrirDrilldownCuenta('${cod}', 'PL')" class="hover:bg-slate-800/50 cursor-pointer transition">
+            <td class="p-3 font-mono text-slate-400">${cod}</td>
+            <td class="p-3 text-slate-200">${cP.nombre}</td>
+            <td class="p-3 text-right font-mono text-slate-400">${pctStr(cP.saldo)}</td>
+            <td class="p-3 text-right font-mono font-semibold text-white">${fmtMoney(cP.saldo)}</td>
+          </tr>
+        `;
+      };
+
+      const buildSubtotalRow = (titulo, valP, valC, valH, accentClass = "text-white bg-slate-950/70") => {
+        if (esConsolidado) {
+          return `
+            <tr class="font-bold border-t border-slate-700 ${accentClass}">
+              <td class="p-3.5 font-mono text-[11px]" colspan="2">${titulo}</td>
+              <td class="p-3.5 text-right font-mono">${fmtMoney(valC)}</td>
+              <td class="p-3.5 text-right font-mono">${fmtMoney(valH)}</td>
+              <td class="p-3.5 text-right font-mono text-sm">${fmtMoney(valP)}</td>
+            </tr>
+          `;
+        }
+        return `
+          <tr class="font-bold border-t border-slate-700 ${accentClass}">
+            <td class="p-3.5 font-mono text-[11px]" colspan="2">${titulo}</td>
+            <td class="p-3.5 text-right font-mono text-slate-400">${pctStr(valP)}</td>
+            <td class="p-3.5 text-right font-mono text-sm">${fmtMoney(valP)}</td>
+          </tr>
+        `;
+      };
+
+      const colsSpan = esConsolidado ? 5 : 4;
+      const html = `
+        <tr class="bg-emerald-950/20">
+          <td colspan="${colsSpan}" class="px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">1. Ingresos Operativos y Diversos</td>
+        </tr>
+        ${principal.pl.ingresos.map(c => buildRowCuenta(c.codigo)).join("")}
+        ${buildSubtotalRow("TOTAL INGRESOS NETOS", principal.pl.totalIngresos, cesar?.pl.totalIngresos, hr?.pl.totalIngresos, "text-emerald-300 bg-slate-950/60")}
+
+        <tr class="bg-amber-950/20">
+          <td colspan="${colsSpan}" class="px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-400">2. Costo Directo de Operación</td>
+        </tr>
+        ${principal.pl.costos.map(c => buildRowCuenta(c.codigo)).join("")}
+        ${buildSubtotalRow("UTILIDAD BRUTA (Ingresos − Costos)", principal.pl.utilidadBruta, cesar?.pl.utilidadBruta, hr?.pl.utilidadBruta, "text-indigo-200 bg-indigo-950/30")}
+
+        <tr class="bg-rose-950/20">
+          <td colspan="${colsSpan}" class="px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-rose-400">3. Gastos Generales de Venta y Administración</td>
+        </tr>
+        ${principal.pl.gastos.map(c => buildRowCuenta(c.codigo)).join("")}
+        ${buildSubtotalRow("TOTAL GASTOS DE OPERACIÓN", principal.pl.totalGastos, cesar?.pl.totalGastos, hr?.pl.totalGastos, "text-rose-300 bg-slate-950/60")}
+
+        ${buildSubtotalRow(
+          "UTILIDAD / (PÉRDIDA) NETA DEL PERIODO",
+          principal.pl.utilidadNeta,
+          cesar?.pl.utilidadNeta,
+          hr?.pl.utilidadNeta,
+          principal.pl.utilidadNeta >= 0
+            ? "text-emerald-300 bg-emerald-950/40 border-t-2 border-emerald-500/40"
+            : "text-rose-300 bg-rose-950/40 border-t-2 border-rose-500/40"
+        )}
+      `;
+
+      tbody.innerHTML = html;
+    }
+
+    // =========================================================================
+    // RENDERIZADO BALANCE GENERAL (2 BLOQUES EN INDIVIDUAL / COMPARATIVO EN CONSOLIDADO)
+    // =========================================================================
+    function renderBalanceGeneral(principal, cesar, hr, ocultarCeros) {
+      const container = document.getElementById("container-balance-general");
+      const esConsolidado = activeMode === "CONSOLIDADO";
+
+      const renderCuentaRowBG = (cod) => {
+        const cP = principal.saldosBalance[cod];
+        const cC = cesar?.saldosBalance[cod];
+        const cH = hr?.saldosBalance[cod];
+
+        if (ocultarCeros && cP.saldo === 0 && (!cC || cC.saldo === 0) && (!cH || cH.saldo === 0)) {
+          return "";
+        }
+
+        const esContraCuenta = cod === "171.01";
+        const signo = esContraCuenta && cP.saldo > 0 ? "−" : "";
+
+        if (esConsolidado) {
+          return `
+            <tr onclick="abrirDrilldownCuenta('${cod}', 'BG')" class="hover:bg-slate-800/50 cursor-pointer transition">
+              <td class="p-3 font-mono text-slate-400">${cod}</td>
+              <td class="p-3 text-slate-200">${cP.nombre}</td>
+              <td class="p-3 text-right font-mono text-slate-300">${signo}${fmtMoney(cC?.saldo || 0)}</td>
+              <td class="p-3 text-right font-mono text-slate-300">${signo}${fmtMoney(cH?.saldo || 0)}</td>
+              <td class="p-3 text-right font-mono font-semibold text-white">${signo}${fmtMoney(cP.saldo)}</td>
+            </tr>
+          `;
+        }
+
+        return `
+          <tr onclick="abrirDrilldownCuenta('${cod}', 'BG')" class="hover:bg-slate-800/50 cursor-pointer transition">
+            <td class="p-3 font-mono text-slate-400 w-20">${cod}</td>
+            <td class="p-3 text-slate-200">${cP.nombre}</td>
+            <td class="p-3 text-right font-mono font-semibold text-white whitespace-nowrap">${signo}${fmtMoney(cP.saldo)}</td>
+          </tr>
+        `;
+      };
+
+      if (esConsolidado) {
+        container.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-950/60 text-slate-400 font-mono text-[11px] uppercase border-b border-slate-800">
+                <tr>
+                  <th class="p-3.5 w-24">Cuenta</th>
+                  <th class="p-3.5">Cuenta de Balance</th>
+                  <th class="p-3.5 text-right text-blue-300">Cesar Geovanni</th>
+                  <th class="p-3.5 text-right text-emerald-300">HR Employment</th>
+                  <th class="p-3.5 text-right text-amber-300 font-bold">Consolidado EMCO</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/50">
+                <tr class="bg-amber-950/20"><td colspan="5" class="px-4 py-2 font-mono text-[11px] font-bold uppercase text-amber-400">ACTIVO CIRCULANTE</td></tr>
+                ${principal.bg.activoCirculante.map(c => renderCuentaRowBG(c.codigo)).join("")}
+                <tr class="bg-slate-950/60 font-bold text-slate-200">
+                  <td colspan="2" class="p-3 font-mono text-[11px]">SUMA ACTIVO CIRCULANTE</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(cesar.bg.totalActivoCirculante)}</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(hr.bg.totalActivoCirculante)}</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(principal.bg.totalActivoCirculante)}</td>
+                </tr>
+
+                <tr class="bg-amber-950/20"><td colspan="5" class="px-4 py-2 font-mono text-[11px] font-bold uppercase text-amber-400">ACTIVO NO CIRCULANTE (FIJO NETO)</td></tr>
+                ${principal.bg.activoNoCirculante.map(c => renderCuentaRowBG(c.codigo)).join("")}
+                <tr class="bg-amber-950/40 font-extrabold text-amber-300 border-t-2 border-amber-500/40">
+                  <td colspan="2" class="p-3.5 font-mono">TOTAL ACTIVO</td>
+                  <td class="p-3.5 text-right font-mono">${fmtMoney(cesar.bg.totalActivo)}</td>
+                  <td class="p-3.5 text-right font-mono">${fmtMoney(hr.bg.totalActivo)}</td>
+                  <td class="p-3.5 text-right font-mono text-sm">${fmtMoney(principal.bg.totalActivo)}</td>
+                </tr>
+
+                <tr class="bg-rose-950/20"><td colspan="5" class="px-4 py-2 font-mono text-[11px] font-bold uppercase text-rose-400">PASIVO CIRCULANTE</td></tr>
+                ${principal.bg.pasivoCirculante.map(c => renderCuentaRowBG(c.codigo)).join("")}
+                <tr class="bg-slate-950/60 font-bold text-rose-300">
+                  <td colspan="2" class="p-3 font-mono text-[11px]">TOTAL PASIVO</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(cesar.bg.totalPasivo)}</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(hr.bg.totalPasivo)}</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(principal.bg.totalPasivo)}</td>
+                </tr>
+
+                <tr class="bg-indigo-950/20"><td colspan="5" class="px-4 py-2 font-mono text-[11px] font-bold uppercase text-indigo-400">CAPITAL CONTABLE</td></tr>
+                ${principal.bg.cuentasCapital.map(c => renderCuentaRowBG(c.codigo)).join("")}
+                <tr onclick="abrirDrilldownCuenta('306.01', 'BG')" class="bg-slate-900/60 hover:bg-slate-800/60 cursor-pointer transition">
+                  <td class="p-3 font-mono text-slate-400">306.01</td>
+                  <td class="p-3 text-indigo-200 font-medium">Utilidad / (Pérdida) Acumulada del Ejercicio</td>
+                  <td class="p-3 text-right font-mono text-slate-200">${fmtMoney(cesar.bg.utilidadEjercicioBalance)}</td>
+                  <td class="p-3 text-right font-mono text-slate-200">${fmtMoney(hr.bg.utilidadEjercicioBalance)}</td>
+                  <td class="p-3 text-right font-mono font-semibold text-indigo-300">${fmtMoney(principal.bg.utilidadEjercicioBalance)}</td>
+                </tr>
+                <tr class="bg-slate-950/60 font-bold text-indigo-300">
+                  <td colspan="2" class="p-3 font-mono text-[11px]">TOTAL CAPITAL CONTABLE</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(cesar.bg.totalCapital)}</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(hr.bg.totalCapital)}</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(principal.bg.totalCapital)}</td>
+                </tr>
+
+                <tr class="bg-emerald-950/40 font-extrabold text-emerald-300 border-t-2 border-emerald-500/40">
+                  <td colspan="2" class="p-3.5 font-mono">TOTAL PASIVO + CAPITAL CONTABLE</td>
+                  <td class="p-3.5 text-right font-mono">${fmtMoney(cesar.bg.totalPasivoMasCapital)}</td>
+                  <td class="p-3.5 text-right font-mono">${fmtMoney(hr.bg.totalPasivoMasCapital)}</td>
+                  <td class="p-3.5 text-right font-mono text-sm">${fmtMoney(principal.bg.totalPasivoMasCapital)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      // Vista Individual a 2 Columnas (Activo vs Pasivo + Capital)
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-800">
+          <!-- COLUMNA IZQUIERDA: ACTIVO -->
+          <div class="flex flex-col justify-between">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-amber-950/25 border-b border-slate-800">
+                  <th colspan="3" class="px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-400">ACTIVO CIRCULANTE</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/50">
+                ${principal.bg.activoCirculante.map(c => renderCuentaRowBG(c.codigo)).join("")}
+                <tr class="bg-slate-950/60 font-bold text-slate-200">
+                  <td colspan="2" class="p-3 font-mono text-[11px]">Suma Activo Circulante</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(principal.bg.totalActivoCirculante)}</td>
+                </tr>
+                <tr class="bg-amber-950/25 border-y border-slate-800">
+                  <th colspan="3" class="px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-400">ACTIVO NO CIRCULANTE (FIJO)</th>
+                </tr>
+                ${principal.bg.activoNoCirculante.map(c => renderCuentaRowBG(c.codigo)).join("")}
+                <tr class="bg-slate-950/60 font-bold text-slate-200">
+                  <td colspan="2" class="p-3 font-mono text-[11px]">Suma Activo No Circulante Neto</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(principal.bg.totalActivoNoCirculante)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="bg-amber-950/40 border-t-2 border-amber-500/40 px-4 py-3.5 flex justify-between items-center font-mono">
+              <span class="text-xs font-extrabold text-amber-300">TOTAL ACTIVO</span>
+              <span class="text-sm font-extrabold text-amber-300">${fmtMoney(principal.bg.totalActivo)}</span>
+            </div>
+          </div>
+
+          <!-- COLUMNA DERECHA: PASIVO + CAPITAL -->
+          <div class="flex flex-col justify-between">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-rose-950/25 border-b border-slate-800">
+                  <th colspan="3" class="px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-rose-400">PASIVO CIRCULANTE</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/50">
+                ${principal.bg.pasivoCirculante.map(c => renderCuentaRowBG(c.codigo)).join("")}
+                <tr class="bg-slate-950/60 font-bold text-rose-300">
+                  <td colspan="2" class="p-3 font-mono text-[11px]">Total Pasivo</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(principal.bg.totalPasivo)}</td>
+                </tr>
+
+                <tr class="bg-indigo-950/25 border-y border-slate-800">
+                  <th colspan="3" class="px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-indigo-400">CAPITAL CONTABLE</th>
+                </tr>
+                ${principal.bg.cuentasCapital.map(c => renderCuentaRowBG(c.codigo)).join("")}
+                <tr onclick="abrirDrilldownCuenta('306.01', 'BG')" class="bg-slate-900/50 hover:bg-slate-800/60 cursor-pointer transition">
+                  <td class="p-3 font-mono text-slate-400 w-20">306.01</td>
+                  <td class="p-3 text-indigo-200 font-medium">Utilidad / (Pérdida) del Ejercicio</td>
+                  <td class="p-3 text-right font-mono font-semibold text-indigo-300 whitespace-nowrap">${fmtMoney(principal.bg.utilidadEjercicioBalance)}</td>
+                </tr>
+                <tr class="bg-slate-950/60 font-bold text-indigo-300">
+                  <td colspan="2" class="p-3 font-mono text-[11px]">Total Capital Contable</td>
+                  <td class="p-3 text-right font-mono">${fmtMoney(principal.bg.totalCapital)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="bg-emerald-950/40 border-t-2 border-emerald-500/40 px-4 py-3.5 flex justify-between items-center font-mono">
+              <span class="text-xs font-extrabold text-emerald-300">TOTAL PASIVO + CAPITAL</span>
+              <span class="text-sm font-extrabold text-emerald-300">${fmtMoney(principal.bg.totalPasivoMasCapital)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // DRILL-DOWN / AUDITORÍA DE PÓLIZAS POR CUENTA (INCLUYE 306.01 Y ANULACIÓN)
+    // =========================================================================
+    window.abrirDrilldownCuenta = (codigoCuenta, origenReporte) => {
+      const esResultadoEjercicio = codigoCuenta === "306.01";
+      const infoCta = esResultadoEjercicio
+        ? { codigo: "306.01", nombre: "Utilidad / (Pérdida) Acumulada del Ejercicio", naturaleza: "ACREEDORA" }
+        : (CATALOGO_CUENTAS[codigoCuenta] || { codigo: codigoCuenta, nombre: `Cuenta ${codigoCuenta}`, naturaleza: "DEUDORA" });
+
+      const fechaInicio = document.getElementById("filter-fecha-inicio").value;
+      const fechaCorte = document.getElementById("filter-fecha-corte").value;
+
+      const movimientosFiltrados = [];
+      let sumDebe = 0;
+      let sumHaber = 0;
+
+      allPolizasVigentes.forEach((pol) => {
+        if (activeMode !== "CONSOLIDADO" && pol.company_id !== activeMode) return;
+        if (activeMode === "CONSOLIDADO" && !allowedCompanyIds.includes(pol.company_id)) return;
+        if (fechaCorte && pol.fecha > fechaCorte) return;
+
+        if (origenReporte === "PL" && fechaInicio && pol.fecha < fechaInicio) return;
+
+        (pol.movimientos || []).forEach((m) => {
+          const ctaMov = CATALOGO_CUENTAS[m.cuenta];
+          const coincideCuenta = esResultadoEjercicio
+            ? ["INGRESO", "COSTO", "GASTO"].includes(ctaMov?.tipo || m.tipo)
+            : m.cuenta === codigoCuenta;
+
+          if (coincideCuenta) {
+            sumDebe = r2(sumDebe + m.debe);
+            sumHaber = r2(sumHaber + m.haber);
+            movimientosFiltrados.push({
+              polizaId: pol.id,
+              fecha: pol.fecha,
+              folio: pol.poliza_folio || pol.id.slice(0, 8),
+              empresa: EMPRESAS[pol.company_id]?.short || pol.company_id,
+              modulo: pol.origen_modulo || "--",
+              concepto: esResultadoEjercicio ? `[${m.cuenta}] ${pol.concepto || ""}` : (pol.concepto || ""),
+              referencia: m.referencia || "",
+              debe: r2(m.debe),
+              haber: r2(m.haber)
+            });
+          }
+        });
+      });
+
+      document.getElementById("drilldown-title").innerText = `${infoCta.codigo} • ${infoCta.nombre}`;
+      document.getElementById("drilldown-subtitle").innerText =
+        `Modalidad: ${EMPRESAS[activeMode]?.short} | Naturaleza: ${infoCta.naturaleza} | ${movimientosFiltrados.length} asientos encontrados`;
+
+      const tbody = document.getElementById("drilldown-tbody");
+      if (movimientosFiltrados.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-500 font-mono">Sin pólizas registradas en esta cuenta para el rango seleccionado.</td></tr>`;
+      } else {
+        tbody.innerHTML = movimientosFiltrados.reverse().map((r) => `
+          <tr class="hover:bg-slate-800/40">
+            <td class="p-3 font-mono text-slate-400 whitespace-nowrap">${r.fecha}</td>
+            <td class="p-3 font-mono text-indigo-300 whitespace-nowrap">${r.folio}</td>
+            <td class="p-3 font-mono text-[10px] text-slate-300 whitespace-nowrap">${r.empresa}</td>
+            <td class="p-3 font-mono text-[10px] text-amber-300 whitespace-nowrap">${r.modulo}</td>
+            <td class="p-3 text-slate-200">
+              <div>${r.concepto}</div>
+              ${r.referencia ? `<span class="text-[10px] font-mono text-slate-400">Ref: ${r.referencia}</span>` : ""}
+            </td>
+            <td class="p-3 text-right font-mono text-emerald-400 whitespace-nowrap">${r.debe > 0 ? fmtMoney(r.debe) : "—"}</td>
+            <td class="p-3 text-right font-mono text-rose-400 whitespace-nowrap">${r.haber > 0 ? fmtMoney(r.haber) : "—"}</td>
+            <td class="p-3 text-center whitespace-nowrap">
+              <button type="button" onclick="cancelarPolizaIndividual('${r.polizaId}', '${r.folio}')" class="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-mono text-[10px] transition" title="Anular esta póliza del Libro Mayor">
+                Anular
+              </button>
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      document.getElementById("drilldown-sum-debe").innerText = fmtMoney(sumDebe);
+      document.getElementById("drilldown-sum-haber").innerText = fmtMoney(sumHaber);
+      document.getElementById("modal-drilldown").classList.remove("hidden");
+    };
+
+    window.cerrarDrilldown = () => {
+      document.getElementById("modal-drilldown").classList.add("hidden");
+    };
+
+    window.cancelarPolizaIndividual = async (polizaId, folio) => {
+      const ok = confirm(`¿Confirmas anular la póliza ${folio} del Libro Mayor? Dejará de afectar el Balance General y el Estado de Resultados.`);
+      if (!ok) return;
+
+      try {
+        await anularPolizasPorIds(db, {
+          poliza_ids: [polizaId],
+          motivo: "Anulación manual desde auditoría de Estados Financieros",
+          user_uid: auth.currentUser?.uid || "SYSTEM"
+        });
+        cerrarDrilldown();
+      } catch (err) {
+        alert("Error al anular póliza: " + err.message);
+      }
+    };
+
+    // =========================================================================
+    // AUDITORÍA Y SANEAMIENTO DE PÓLIZAS HUÉRFANAS (BORRADAS EN CXC / CXP / CAJA)
+    // =========================================================================
+    window.abrirAuditoriaHuerfanas = async () => {
+      document.getElementById("modal-huerfanas").classList.remove("hidden");
+      const tbody = document.getElementById("huerfanas-tbody");
+      const sub = document.getElementById("huerfanas-subtitle");
+      const res = document.getElementById("huerfanas-resumen");
+      const btnAll = document.getElementById("btn-anular-todas-huerfanas");
+
+      tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400 font-mono">Escaneando documentos en CxC, CxP, Caja Chica y Otros Ingresos...</td></tr>`;
+      btnAll.disabled = true;
+      polizasHuerfanasDetectadas = [];
+
+      try {
+        // Cargar IDs existentes de todas las colecciones operativas posibles en emco-accounting
+        const coleccionesOperativas = [
+          "cxc_invoices",
+          "cxc_ledger",
+          "cxp_expenses",
+          "cxp_ledger",
+          "expenses",
+          "petty_cash_ledger",
+          "other_incomes",
+          "otros_ingresos",
+          "fixed_assets",
+          "activos_fijos",
+          "payroll_runs",
+          "nominas"
+        ];
+
+        const idsVivos = new Set();
+        await Promise.all(
+          coleccionesOperativas.map(async (colName) => {
+            try {
+              const s = await getDocs(collection(db, colName));
+              s.forEach((d) => idsVivos.add(d.id));
+            } catch (_) {
+              // Ignorar si alguna colección no existe o no tiene permisos
+            }
+          })
+        );
+
+        // Revisar pólizas vigentes con origen_doc_id (excluyendo APERTURA)
+        const modulosAuditables = new Set([
+          "CXC",
+          "CXC_COMISION",
+          "CXC_COBRO",
+          "CXP",
+          "CXP_COMISION",
+          "CONTROL_GASTOS",
+          "CAJA_CHICA",
+          "OTROS_INGRESOS",
+          "ACTIVOS",
+          "NOMINA_PROVISION",
+          "NOMINA_PAGO"
+        ]);
+
+        polizasHuerfanasDetectadas = allPolizasVigentes.filter((pol) => {
+          if (activeMode !== "CONSOLIDADO" && pol.company_id !== activeMode) return false;
+          if (!pol.origen_doc_id || pol.origen_modulo === "APERTURA") return false;
+          if (!modulosAuditables.has(pol.origen_modulo)) return false;
+          return !idsVivos.has(pol.origen_doc_id);
+        });
+
+        sub.innerText = `Modalidad: ${EMPRESAS[activeMode]?.short} | Pólizas vigentes revisadas: ${allPolizasVigentes.length}`;
+        res.innerText = `${polizasHuerfanasDetectadas.length} póliza(s) huérfana(s) detectada(s)`;
+
+        if (polizasHuerfanasDetectadas.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-emerald-400 font-mono">Integridad 100% verificada: No existen pólizas huérfanas de comprobantes borrados.</td></tr>`;
+          return;
+        }
+
+        btnAll.disabled = false;
+        tbody.innerHTML = polizasHuerfanasDetectadas.map((p) => `
+          <tr class="hover:bg-slate-800/40">
+            <td class="p-3 font-mono text-slate-400 whitespace-nowrap">${p.fecha}</td>
+            <td class="p-3 font-mono text-[10px] text-slate-300 whitespace-nowrap">${EMPRESAS[p.company_id]?.short || p.company_id}</td>
+            <td class="p-3 font-mono text-[10px] text-amber-300 whitespace-nowrap">${p.origen_modulo}</td>
+            <td class="p-3 text-slate-200">${p.concepto || "--"}</td>
+            <td class="p-3 font-mono text-[10px] text-rose-300 whitespace-nowrap">${p.origen_doc_id}</td>
+            <td class="p-3 text-right font-mono font-bold text-white whitespace-nowrap">${fmtMoney(p.total_debe || 0)}</td>
+            <td class="p-3 text-center whitespace-nowrap">
+              <button type="button" onclick="anularUnaHuerfana('${p.id}')" class="px-2.5 py-1 rounded bg-rose-600/20 hover:bg-rose-600/40 text-rose-200 border border-rose-500/40 font-mono text-[10px] transition">
+                Anular
+              </button>
+            </td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        console.error("Error auditando pólizas huérfanas:", err);
+        tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-rose-400 font-mono">Error al escanear: ${err.message}</td></tr>`;
+      }
+    };
+
+    window.cerrarModalHuerfanas = () => {
+      document.getElementById("modal-huerfanas").classList.add("hidden");
+    };
+
+    window.anularUnaHuerfana = async (polizaId) => {
+      try {
+        await anularPolizasPorIds(db, {
+          poliza_ids: [polizaId],
+          motivo: "Saneamiento: Comprobante eliminado en módulo CxC/CxP/Caja",
+          user_uid: auth.currentUser?.uid || "SYSTEM"
+        });
+        await abrirAuditoriaHuerfanas();
+      } catch (err) {
+        alert("Error al anular póliza huérfana: " + err.message);
+      }
+    };
+
+    window.anularTodasLasHuerfanas = async () => {
+      if (polizasHuerfanasDetectadas.length === 0) return;
+      const ok = confirm(`Se anularán ${polizasHuerfanasDetectadas.length} póliza(s) huérfana(s) cuyos comprobantes ya fueron borrados en CxC/CxP/Caja Chica. ¿Deseas continuar?`);
+      if (!ok) return;
+
+      try {
+        await anularPolizasPorIds(db, {
+          poliza_ids: polizasHuerfanasDetectadas.map((p) => p.id),
+          motivo: "Saneamiento masivo de pólizas huérfanas",
+          user_uid: auth.currentUser?.uid || "SYSTEM"
+        });
+        await abrirAuditoriaHuerfanas();
+      } catch (err) {
+        alert("Error en saneamiento masivo: " + err.message);
+      }
+    };
+
+    // =========================================================================
+    // EXPORTAR ESTADOS FINANCIEROS A EXCEL MULTI-HOJA (.XLSX)
+    // =========================================================================
+    window.exportarEstadosExcel = () => {
+      if (!lastReportSnapshot) return;
+      const { mode, principal, cesar, hr, fechaCorte } = lastReportSnapshot;
+      const esCons = mode === "CONSOLIDADO";
+
+      // Hoja 1: Estado de Resultados
+      const rowsPL = [];
+      const pushPL = (cod, nombre, vP, vC, vH) => {
+        if (esCons) {
+          rowsPL.push({
+            Cuenta: cod,
+            Concepto: nombre,
+            "Cesar Geovanni": r2(vC),
+            "HR Employment": r2(vH),
+            "Consolidado EMCO": r2(vP)
+          });
+        } else {
+          rowsPL.push({
+            Cuenta: cod,
+            Concepto: nombre,
+            "Importe MXN": r2(vP)
+          });
+        }
+      };
+
+      principal.pl.ingresos.forEach(c => pushPL(c.codigo, c.nombre, c.saldo, cesar?.saldosResultados[c.codigo]?.saldo, hr?.saldosResultados[c.codigo]?.saldo));
+      pushPL("", "TOTAL INGRESOS NETOS", principal.pl.totalIngresos, cesar?.pl.totalIngresos, hr?.pl.totalIngresos);
+
+      principal.pl.costos.forEach(c => pushPL(c.codigo, c.nombre, c.saldo, cesar?.saldosResultados[c.codigo]?.saldo, hr?.saldosResultados[c.codigo]?.saldo));
+      pushPL("", "UTILIDAD BRUTA", principal.pl.utilidadBruta, cesar?.pl.utilidadBruta, hr?.pl.utilidadBruta);
+
+      principal.pl.gastos.forEach(c => pushPL(c.codigo, c.nombre, c.saldo, cesar?.saldosResultados[c.codigo]?.saldo, hr?.saldosResultados[c.codigo]?.saldo));
+      pushPL("", "TOTAL GASTOS DE OPERACION", principal.pl.totalGastos, cesar?.pl.totalGastos, hr?.pl.totalGastos);
+      pushPL("", "UTILIDAD / PERDIDA NETA", principal.pl.utilidadNeta, cesar?.pl.utilidadNeta, hr?.pl.utilidadNeta);
+
+      // Hoja 2: Balance General (con signo negativo en contra-cuenta 171.01)
+      const rowsBG = [];
+      const pushBG = (clasif, cod, nombre, vP, vC, vH) => {
+        const factor = cod === "171.01" ? -1 : 1;
+        if (esCons) {
+          rowsBG.push({
+            Clasificacion: clasif,
+            Cuenta: cod,
+            Concepto: nombre,
+            "Cesar Geovanni": r2((vC || 0) * factor),
+            "HR Employment": r2((vH || 0) * factor),
+            "Consolidado EMCO": r2((vP || 0) * factor)
+          });
+        } else {
+          rowsBG.push({
+            Clasificacion: clasif,
+            Cuenta: cod,
+            Concepto: nombre,
+            "Saldo MXN": r2((vP || 0) * factor)
+          });
+        }
+      };
+
+      principal.bg.activoCirculante.forEach(c => pushBG("ACTIVO CIRCULANTE", c.codigo, c.nombre, c.saldo, cesar?.saldosBalance[c.codigo]?.saldo, hr?.saldosBalance[c.codigo]?.saldo));
+      principal.bg.activoNoCirculante.forEach(c => pushBG("ACTIVO NO CIRCULANTE", c.codigo, c.nombre, c.saldo, cesar?.saldosBalance[c.codigo]?.saldo, hr?.saldosBalance[c.codigo]?.saldo));
+      pushBG("TOTAL", "", "TOTAL ACTIVO", principal.bg.totalActivo, cesar?.bg.totalActivo, hr?.bg.totalActivo);
+
+      principal.bg.pasivoCirculante.forEach(c => pushBG("PASIVO CIRCULANTE", c.codigo, c.nombre, c.saldo, cesar?.saldosBalance[c.codigo]?.saldo, hr?.saldosBalance[c.codigo]?.saldo));
+      pushBG("TOTAL", "", "TOTAL PASIVO", principal.bg.totalPasivo, cesar?.bg.totalPasivo, hr?.bg.totalPasivo);
+
+      principal.bg.cuentasCapital.forEach(c => pushBG("CAPITAL CONTABLE", c.codigo, c.nombre, c.saldo, cesar?.saldosBalance[c.codigo]?.saldo, hr?.saldosBalance[c.codigo]?.saldo));
+      pushBG("CAPITAL CONTABLE", "306.01", "Utilidad / (Perdida) del Ejercicio", principal.bg.utilidadEjercicioBalance, cesar?.bg.utilidadEjercicioBalance, hr?.bg.utilidadEjercicioBalance);
+      pushBG("TOTAL", "", "TOTAL PASIVO + CAPITAL", principal.bg.totalPasivoMasCapital, cesar?.bg.totalPasivoMasCapital, hr?.bg.totalPasivoMasCapital);
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsPL), "Estado_Resultados");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsBG), "Balance_General");
+      XLSX.writeFile(wb, `Estados_Financieros_${mode}_${fechaCorte || "corte"}.xlsx`);
+    };
+  </script>
+</body>
+</html>

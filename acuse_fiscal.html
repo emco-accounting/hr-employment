@@ -9,9 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
-  <!-- Generador de QR oficial SAT -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <!-- Conversor directo a PDF en cliente -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <script>
@@ -71,7 +69,7 @@
           <span>Acuse de Comprobante Fiscal Contable</span>
           <span id="badge-tipo-operacion" class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">DOCUMENTO SAT</span>
         </h1>
-        <p class="text-[11px] text-slate-400 font-mono">Representación canónica autorizada para archivo y contabilidad oficial</p>
+        <p class="text-[11px] text-slate-400 font-mono">Representación integral autorizada por Dirección General</p>
       </div>
     </div>
 
@@ -90,76 +88,103 @@
 
   <!-- CONTENEDOR DEL ACUSE IMPRIMIBLE -->
   <main class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-8">
-    <div id="acuse-printable-card" class="sheet-print bg-white text-slate-900 rounded-2xl shadow-2xl border border-slate-200 p-8 sm:p-12 space-y-6">
+    <div id="acuse-printable-card" class="sheet-print bg-white text-slate-900 rounded-2xl shadow-2xl border border-slate-200 p-6 sm:p-10 space-y-5">
 
-      <!-- CABECERA INSTITUCIONAL Y SAT -->
-      <div class="flex flex-col sm:flex-row justify-between items-start gap-6 border-b border-slate-200 pb-6">
-        <div class="space-y-1.5 max-w-md">
+      <!-- CABECERA INSTITUCIONAL Y CONTROL FISCAL -->
+      <div class="flex flex-col sm:flex-row justify-between items-start gap-5 border-b-2 border-slate-900 pb-5">
+        <div class="space-y-1 max-w-md">
           <div class="flex items-center gap-2">
-            <span class="inline-block w-3 h-3 rounded-full bg-emerald-600"></span>
-            <span class="text-xs uppercase tracking-widest font-bold text-slate-500 font-mono">EMCO ACCOUNTING &bull; SISTEMA INTEGRAL</span>
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+            <span class="text-[10px] uppercase tracking-widest font-bold text-slate-500 font-mono">ContaCore EMCO &bull; Respaldo Fiscal Integral</span>
           </div>
-          <h2 id="view-empresa-nombre" class="text-xl font-bold tracking-tight text-slate-950">---</h2>
-          <p id="view-empresa-meta" class="text-xs text-slate-600 font-mono">Régimen Fiscal / Domicilio</p>
+          <h2 id="view-empresa-nombre" class="text-xl font-extrabold tracking-tight text-slate-950">---</h2>
+          <p id="view-empresa-meta" class="text-[11px] text-slate-600 font-mono">Entidad Contable Registrada</p>
+          <p id="view-cuenta-contable" class="text-[11px] text-slate-700 font-mono font-semibold">Cuenta Contable: ---</p>
         </div>
 
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-right sm:min-w-[260px] space-y-1 font-mono">
-          <span class="text-[10px] uppercase font-bold text-slate-500 block">Tipo de Documento Fiscal</span>
-          <span id="view-tipo-comprobante" class="text-xs font-bold text-emerald-700 uppercase block">Acuse Canónico de Ingreso / CxC</span>
-          <div class="pt-1 border-t border-slate-200">
-            <span class="text-[10px] text-slate-500 block">Folio Fiscal / Control:</span>
-            <span id="view-folio-control" class="text-xs font-bold text-slate-900 break-all">---</span>
+        <div class="bg-slate-50 border border-slate-300 rounded-xl p-3.5 text-right sm:min-w-[280px] space-y-1 font-mono">
+          <span class="text-[9px] uppercase font-bold text-slate-500 block">Tipo de Comprobante</span>
+          <span id="view-tipo-comprobante" class="text-xs font-extrabold text-emerald-700 uppercase block">---</span>
+          <div class="pt-1 border-t border-slate-200 flex justify-between text-[10px]">
+            <span class="text-slate-500">Serie / Folio Interno:</span>
+            <strong id="view-serie-folio" class="text-slate-900">---</strong>
+          </div>
+          <div class="flex justify-between text-[10px]">
+            <span class="text-slate-500">Control Sistema:</span>
+            <strong id="view-folio-control" class="text-slate-900 break-all max-w-[165px]">---</strong>
           </div>
         </div>
       </div>
 
-      <!-- DATOS DE EMISOR Y RECEPTOR -->
+      <!-- BLOQUE COMPLETO DE FECHAS DE LA OPERACIÓN Y CFDI -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-900 text-white rounded-xl p-3.5 font-mono text-[11px]">
+        <div class="border-r border-slate-700 pr-2">
+          <span class="text-[9px] uppercase text-slate-400 block">Fecha Emisión CFDI</span>
+          <strong id="view-fecha-emision" class="text-xs text-white">---</strong>
+        </div>
+        <div class="sm:border-r border-slate-700 sm:pr-2">
+          <span class="text-[9px] uppercase text-slate-400 block">Fecha Timbrado SAT</span>
+          <strong id="view-fecha-timbrado-top" class="text-xs text-emerald-300">---</strong>
+        </div>
+        <div class="border-r border-slate-700 pr-2">
+          <span class="text-[9px] uppercase text-slate-400 block">Fecha Vencimiento</span>
+          <strong id="view-fecha-vencimiento" class="text-xs text-amber-300">---</strong>
+        </div>
+        <div>
+          <span id="label-fecha-liquidacion" class="text-[9px] uppercase text-slate-400 block">Fecha Cobro / Pago</span>
+          <strong id="view-fecha-liquidacion" class="text-xs text-sky-300">PENDIENTE</strong>
+        </div>
+      </div>
+
+      <!-- DATOS COMPLETOS DE EMISOR Y RECEPTOR (CON CÓDIGOS POSTALES Y REGÍMENES) -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
         <!-- EMISOR -->
-        <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-2">
-          <div class="flex items-center justify-between border-b border-slate-200 pb-1">
+        <div class="bg-slate-50/90 border border-slate-200 rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
             <span class="font-bold uppercase tracking-wider text-slate-700 text-[11px]">Emisor Fiscal</span>
-            <span id="view-emisor-rfc" class="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">RFC: ---</span>
+            <span id="view-emisor-rfc" class="font-mono font-bold text-slate-950 bg-white px-2 py-0.5 rounded border border-slate-300">RFC: ---</span>
           </div>
-          <p id="view-emisor-nombre" class="font-semibold text-slate-900 leading-snug">---</p>
-          <div class="text-[11px] text-slate-600 space-y-0.5 font-mono">
-            <p id="view-emisor-regimen">Régimen: General de Ley Personas Morales</p>
-            <p id="view-emisor-cp">C.P. Expedición: 82700</p>
+          <p id="view-emisor-nombre" class="font-bold text-slate-950 leading-snug text-sm">---</p>
+          <div class="text-[11px] text-slate-700 space-y-1 font-mono pt-1">
+            <p><strong class="text-slate-900">Régimen Fiscal:</strong> <span id="view-emisor-regimen">No especificado</span></p>
+            <p><strong class="text-slate-900">C.P. Expedición:</strong> <span id="view-emisor-cp" class="bg-amber-100/80 text-slate-950 px-1.5 py-0.5 rounded font-bold">No especificado</span></p>
+            <p id="view-emisor-domicilio-row" class="hidden"><strong class="text-slate-900">Domicilio:</strong> <span id="view-emisor-domicilio">---</span></p>
           </div>
         </div>
 
         <!-- RECEPTOR -->
-        <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-2">
-          <div class="flex items-center justify-between border-b border-slate-200 pb-1">
-            <span class="font-bold uppercase tracking-wider text-slate-700 text-[11px]">Receptor / Cliente</span>
-            <span id="view-receptor-rfc" class="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">RFC: ---</span>
+        <div class="bg-slate-50/90 border border-slate-200 rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+            <span class="font-bold uppercase tracking-wider text-slate-700 text-[11px]">Receptor Fiscal</span>
+            <span id="view-receptor-rfc" class="font-mono font-bold text-slate-950 bg-white px-2 py-0.5 rounded border border-slate-300">RFC: ---</span>
           </div>
-          <p id="view-receptor-nombre" class="font-semibold text-slate-900 leading-snug">---</p>
-          <div class="text-[11px] text-slate-600 space-y-0.5 font-mono">
-            <p id="view-receptor-uso">Uso CFDI: G03 - Gastos en general</p>
-            <p id="view-receptor-domicilio">Domicilio / C.P.: ---</p>
+          <p id="view-receptor-nombre" class="font-bold text-slate-950 leading-snug text-sm">---</p>
+          <div class="text-[11px] text-slate-700 space-y-1 font-mono pt-1">
+            <p><strong class="text-slate-900">Uso CFDI:</strong> <span id="view-receptor-uso">No especificado</span></p>
+            <p><strong class="text-slate-900">C.P. Domicilio Fiscal:</strong> <span id="view-receptor-cp" class="bg-sky-100/80 text-slate-950 px-1.5 py-0.5 rounded font-bold">No especificado</span></p>
+            <p id="view-receptor-regimen-row"><strong class="text-slate-900">Régimen Receptor:</strong> <span id="view-receptor-regimen">No especificado</span></p>
           </div>
         </div>
       </div>
 
       <!-- DETALLE DE CONCEPTOS / REGISTRO CONTABLE -->
-      <div class="border border-slate-200 rounded-xl overflow-hidden">
+      <div class="border border-slate-300 rounded-xl overflow-hidden">
         <table class="w-full text-left text-xs">
-          <thead class="bg-slate-100 text-slate-700 font-mono text-[11px] uppercase border-b border-slate-200">
+          <thead class="bg-slate-900 text-white font-mono text-[10px] uppercase">
             <tr>
-              <th class="p-3">Clave / Concepto / Descripción</th>
-              <th class="p-3 text-center">Unidad / Cant.</th>
-              <th class="p-3 text-right">P. Unitario</th>
-              <th class="p-3 text-right">Importe</th>
+              <th class="p-3">Clave / Concepto / Descripción Completa</th>
+              <th class="p-3 text-center w-28">Unidad / Cant.</th>
+              <th class="p-3 text-right w-28">P. Unitario</th>
+              <th class="p-3 text-right w-32">Importe</th>
             </tr>
           </thead>
-          <tbody id="view-conceptos-body" class="divide-y divide-slate-100 font-sans">
+          <tbody id="view-conceptos-body" class="divide-y divide-slate-200 font-sans">
             <tr>
               <td class="p-3 text-slate-800 font-medium">
-                <span id="view-concepto-desc">Prestación de Servicios Profesionales y Operativos</span>
-                <span id="view-concepto-sub" class="block font-mono text-[10px] text-slate-500">Clave SAT: 80111600 - Servicios de personal temporal</span>
+                <span id="view-concepto-desc">---</span>
+                <span id="view-concepto-sub" class="block font-mono text-[10px] text-slate-500 mt-0.5">---</span>
               </td>
-              <td class="p-3 text-center font-mono">E48 / 1.00</td>
+              <td id="view-concepto-cant" class="p-3 text-center font-mono">1.00</td>
               <td id="view-concepto-unit" class="p-3 text-right font-mono">$0.00</td>
               <td id="view-concepto-total" class="p-3 text-right font-mono font-bold text-slate-900">$0.00</td>
             </tr>
@@ -167,45 +192,61 @@
         </table>
       </div>
 
-      <!-- TOTALES Y LIQUIDACIÓN -->
-      <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pt-2">
-        <div class="text-xs font-mono space-y-1.5 max-w-sm">
-          <p class="text-slate-600"><strong class="text-slate-800">Método de Pago:</strong> PPD - Pago en parcialidades o diferido</p>
-          <p class="text-slate-600"><strong class="text-slate-800">Forma de Pago:</strong> 99 - Por definir / 03 - Transferencia</p>
-          <p class="text-slate-600"><strong class="text-slate-800">Moneda:</strong> MXN - Peso Mexicano</p>
-          <p class="text-slate-600"><strong class="text-slate-800">Estatus Operativo:</strong> <span id="view-estatus-operativo" class="font-bold text-emerald-700 uppercase">LIQUIDADA</span></p>
+      <!-- DATOS DE PAGO, AUDITORÍA DE ARCHIVO Y TOTALES EXACTOS -->
+      <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pt-1">
+        <div class="text-[11px] font-mono space-y-1.5 max-w-md bg-slate-50 p-3.5 rounded-xl border border-slate-200 w-full">
+          <p class="text-slate-700"><strong class="text-slate-950">Método de Pago:</strong> <span id="view-metodo-pago">---</span></p>
+          <p class="text-slate-700"><strong class="text-slate-950">Forma de Pago:</strong> <span id="view-forma-pago">---</span></p>
+          <p class="text-slate-700"><strong class="text-slate-950">Moneda / T.C.:</strong> <span id="view-moneda">MXN - Peso Mexicano</span></p>
+          <p class="text-slate-700"><strong class="text-slate-950">Estatus Operativo:</strong> <span id="view-estatus-operativo" class="font-bold text-emerald-700 uppercase">---</span></p>
+          <div class="pt-1.5 mt-1.5 border-t border-slate-200 text-[10px] text-slate-500 space-y-0.5">
+            <p>Archivo Procesado: <strong id="view-archivo-nombre" class="text-slate-800">---</strong></p>
+            <p>Capturado por: <strong id="view-operador" class="text-slate-800">---</strong></p>
+          </div>
         </div>
 
-        <div class="w-full sm:w-72 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs font-mono">
+        <div class="w-full sm:w-72 bg-slate-50 border border-slate-300 rounded-xl p-4 space-y-2 text-xs font-mono shrink-0">
           <div class="flex justify-between text-slate-600">
             <span>Subtotal:</span>
             <span id="view-subtotal" class="font-semibold text-slate-900">$0.00</span>
           </div>
+          <div id="row-descuento" class="hidden flex justify-between text-slate-600">
+            <span>Descuento:</span>
+            <span id="view-descuento" class="font-semibold text-rose-700">-$0.00</span>
+          </div>
           <div class="flex justify-between text-slate-600">
-            <span>IVA Trasladado (16%):</span>
+            <span>IVA Trasladado:</span>
             <span id="view-iva" class="font-semibold text-slate-900">$0.00</span>
           </div>
-          <div class="flex justify-between text-slate-600 border-t border-slate-200 pt-2 text-sm font-bold text-slate-950">
-            <span>Total Facturado:</span>
+          <div id="row-retenciones" class="hidden flex justify-between text-slate-600">
+            <span>Retenciones (ISR/IVA):</span>
+            <span id="view-retenciones" class="font-semibold text-rose-700">-$0.00</span>
+          </div>
+          <div class="flex justify-between text-slate-600 border-t-2 border-slate-300 pt-2 text-sm font-extrabold text-slate-950">
+            <span>Total Comprobante:</span>
             <span id="view-total-neto">$0.00</span>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-500 pt-1">
+            <span>Saldo Pendiente:</span>
+            <span id="view-saldo-pendiente" class="font-bold text-slate-800">$0.00</span>
           </div>
         </div>
       </div>
 
       <!-- TIMBRE FISCAL DIGITAL Y QR OFICIAL DEL SAT (CANÓNICO) -->
-      <div class="break-inside-avoid border-t-2 border-slate-300 pt-6 mt-6">
-        <div class="flex flex-col sm:flex-row gap-6 items-center sm:items-start bg-slate-50/80 p-5 rounded-2xl border border-slate-200">
+      <div class="break-inside-avoid border-t-2 border-slate-300 pt-5 mt-4">
+        <div class="flex flex-col sm:flex-row gap-5 items-center sm:items-start bg-slate-50/90 p-4 rounded-2xl border border-slate-200">
           
           <!-- CONTENEDOR QR CANÓNICO DEL SAT -->
           <div class="flex flex-col items-center shrink-0 space-y-2">
             <div id="qrcode-container" class="bg-white p-2 rounded-xl border border-slate-300 shadow-sm"></div>
-            <a id="sat-portal-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[10px] text-emerald-700 hover:underline font-mono text-center block">
+            <a id="sat-portal-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[10px] text-emerald-700 hover:underline font-mono text-center block font-semibold">
               <i class="ph ph-arrow-square-out"></i> Validar en Portal SAT
             </a>
           </div>
 
           <!-- METADATOS TÉCNICOS Y CADENAS DEL SAT -->
-          <div class="flex-1 space-y-3 font-mono text-[10px] text-slate-600 overflow-hidden w-full">
+          <div class="flex-1 space-y-2.5 font-mono text-[10px] text-slate-600 overflow-hidden w-full">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] pb-2 border-b border-slate-200">
               <div>
                 <span class="text-slate-500 uppercase block text-[9px] font-bold">Folio Fiscal Único (UUID):</span>
@@ -217,11 +258,11 @@
               </div>
               <div>
                 <span class="text-slate-500 uppercase block text-[9px] font-bold">No. Certificado SAT:</span>
-                <span id="view-no-cert-sat" class="font-semibold text-slate-900">00001000000504465028</span>
+                <span id="view-no-cert-sat" class="font-semibold text-slate-900">---</span>
               </div>
               <div>
-                <span class="text-slate-500 uppercase block text-[9px] font-bold">RFC Prov. Certificador:</span>
-                <span id="view-rfc-pac" class="font-semibold text-slate-900">SAT970701NN3</span>
+                <span class="text-slate-500 uppercase block text-[9px] font-bold">RFC Prov. Certificador (PAC):</span>
+                <span id="view-rfc-pac" class="font-semibold text-slate-900">---</span>
               </div>
             </div>
 
@@ -229,7 +270,7 @@
             <div>
               <span class="font-bold text-slate-700 uppercase block text-[9px]">Cadena Original del Timbre Fiscal Digital del SAT:</span>
               <p id="view-cadena-original" class="bg-white p-2 rounded border border-slate-200 select-all break-all text-[9px] leading-relaxed text-slate-600 max-h-16 overflow-y-auto">
-                ||1.1|---||
+                ---
               </p>
             </div>
 
@@ -252,8 +293,8 @@
 
         </div>
 
-        <div class="text-center pt-4 text-[10px] text-slate-400 font-mono">
-          Este documento es una representación impresa y acuse fiscal digital canónico emitido bajo los estándares de Contabilidad Electrónica del Anexo 20 y 24 del SAT.
+        <div class="text-center pt-3 text-[10px] text-slate-400 font-mono">
+          Documento emitido por ContaCore EMCO &bull; Respaldo integral de datos fiscales, códigos postales y fechas de operación.
         </div>
       </div>
 
@@ -264,6 +305,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { CATALOGO_CUENTAS } from "./contabilidad_core.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDg3sOINhPnnBsNQVkIFweGA0dTHTqTGeM",
@@ -286,7 +328,49 @@
 
     let currentDocument = null;
 
-    // Sincronizar estado de sesión antes de consultar Firestore
+    const r2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+    const fmt = (n) => `$${r2(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    const REGIMENES_SAT = {
+      "601": "601 - General de Ley Personas Morales",
+      "603": "603 - Personas Morales con Fines no Lucrativos",
+      "605": "605 - Sueldos y Salarios e Ingresos Asimilados",
+      "606": "606 - Arrendamiento",
+      "612": "612 - Personas Físicas con Actividades Empresariales y Profesionales",
+      "616": "616 - Sin obligaciones fiscales",
+      "621": "621 - Incorporación Fiscal",
+      "625": "625 - Régimen de las Actividades Empresariales con ingresos a través de Plataformas Tecnológicas",
+      "626": "626 - Régimen Simplificado de Confianza (RESICO)"
+    };
+
+    const USOS_CFDI_SAT = {
+      "G01": "G01 - Adquisición de mercancías",
+      "G02": "G02 - Devoluciones, descuentos o bonificaciones",
+      "G03": "G03 - Gastos en general",
+      "I01": "I01 - Construcciones",
+      "I02": "I02 - Mobiliario y equipo de oficina por inversiones",
+      "I03": "I03 - Equipo de transporte",
+      "I04": "I04 - Equipo de cómputo y accesorios",
+      "I08": "I08 - Otra maquinaria y equipo",
+      "P01": "P01 - Por definir",
+      "S01": "S01 - Sin efectos fiscales",
+      "CP01": "CP01 - Pagos"
+    };
+
+    const FORMAS_PAGO_SAT = {
+      "01": "01 - Efectivo",
+      "02": "02 - Cheque nominativo",
+      "03": "03 - Transferencia electrónica de fondos",
+      "04": "04 - Tarjeta de crédito",
+      "28": "28 - Tarjeta de débito",
+      "99": "99 - Por definir"
+    };
+
+    const METODOS_PAGO_SAT = {
+      "PUE": "PUE - Pago en una sola exhibición",
+      "PPD": "PPD - Pago en parcialidades o diferido"
+    };
+
     onAuthStateChanged(auth, async (user) => {
       const overlay = document.getElementById('loading-overlay');
       const loadText = document.getElementById('loading-text');
@@ -312,7 +396,7 @@
       }
 
       try {
-        loadText.innerText = "Cargando datos contables y fiscales...";
+        loadText.innerText = "Cargando datos contables y fiscales completos...";
         const snap = await getDoc(doc(db, collectionPath, id));
 
         if (!snap.exists()) {
@@ -320,7 +404,7 @@
           return;
         }
 
-        currentDocument = snap.data();
+        currentDocument = { id: snap.id, ...snap.data() };
         renderAcuseData(currentDocument);
 
         overlay.classList.add("opacity-0", "pointer-events-none");
@@ -332,81 +416,179 @@
     }
 
     function renderAcuseData(d) {
+      const fm = d.fiscal_metadata || {};
       const isCxC = colName.includes('receivable') || colName.includes('cxc');
       const isCesar = (d.company_id || empresaKey) === 'cesar_gonzalez';
 
-      const empresaOficial = isCesar 
-        ? "Cesar Geovanni Gonzalez Contreras" 
-        : "HR Employment";
+      const empresaOficial = d.company_name || (isCesar
+        ? "Cesar Geovanni Gonzalez Contreras"
+        : "HR Employment");
 
-      const rfcEmpresaOficial = isCesar 
-        ? "GOCC891024ABC" 
-        : "HRE180312XYZ";
+      const rfcEmpresaOficial = isCesar ? "GOCC891024ABC" : "HRE180312XYZ";
 
-      const emisorNombre = isCxC ? empresaOficial : (d.entity_name || "Proveedor Diversos S.A. de C.V.");
-      const emisorRfc = isCxC ? rfcEmpresaOficial : (d.rfc_emisor || "PRV980101AA1");
+      // Emisor y Receptor reales priorizando fiscal_metadata
+      const emisorNombre = fm.nombre_emisor || (isCxC ? empresaOficial : (d.entity_name || "Proveedor Registrado"));
+      const emisorRfc = fm.rfc_emisor || d.rfc_emisor || (isCxC ? rfcEmpresaOficial : "XAXX010101000");
+      const emisorRegRaw = String(fm.regimen_emisor || d.regimen_emisor || "").trim();
+      const emisorRegimen = REGIMENES_SAT[emisorRegRaw] || emisorRegRaw || (isCesar && isCxC ? "612 - Personas Físicas con Actividades Empresariales" : "No especificado en comprobante");
+      const emisorCP = fm.lugar_expedicion || fm.cp_emisor || d.lugar_expedicion || d.cp_emisor || "No especificado";
 
-      const receptorNombre = isCxC ? (d.entity_name || "Cliente General") : empresaOficial;
-      const receptorRfc = isCxC ? (d.rfc_receptor || "XAXX010101000") : rfcEmpresaOficial;
+      const receptorNombre = fm.nombre_receptor || (isCxC ? (d.entity_name || "Cliente Registrado") : empresaOficial);
+      const receptorRfc = fm.rfc_receptor || d.rfc_receptor || (isCxC ? "XAXX010101000" : rfcEmpresaOficial);
+      const receptorUsoRaw = String(fm.uso_cfdi || d.uso_cfdi || "").trim();
+      const receptorUso = USOS_CFDI_SAT[receptorUsoRaw] || receptorUsoRaw || "G03 - Gastos en general";
+      const receptorCP = fm.domicilio_fiscal_receptor || fm.cp_receptor || d.cp_receptor || d.domicilio_receptor || "No especificado";
+      const receptorRegRaw = String(fm.regimen_receptor || d.regimen_receptor || "").trim();
+      const receptorRegimen = REGIMENES_SAT[receptorRegRaw] || receptorRegRaw || "No especificado";
 
-      const total = Number(d.total_amount || 0);
-      const subtotal = total / 1.16;
-      const iva = total - subtotal;
+      // Importes exactos (priorizando valores desglosados en raíz o en fiscal_metadata)
+      const total = r2(d.total_amount ?? fm.total ?? 0);
+      const descuento = r2(d.descuento ?? fm.descuento ?? 0);
+      const retenciones = r2(d.retenciones ?? fm.retenciones ?? 0);
+      let iva = r2(d.iva ?? fm.iva ?? 0);
+      let subtotal = r2(d.subtotal ?? fm.subtotal ?? 0);
 
-      const uuid = d.folio && d.folio.length > 25 ? d.folio : (d.uuid || "4A7B2C90-881E-4B31-9F3E-72BD0C8E192A");
-      const fechaTimbrado = d.issue_date ? `${d.issue_date}T12:00:00` : new Date().toISOString().slice(0, 19);
+      if (subtotal === 0 && total > 0) {
+        subtotal = total >= iva ? r2(total - iva + descuento + retenciones) : total;
+      }
 
-      // Metadatos visibles
+      // Folios y UUID
+      const uuid = (fm.uuid || (d.folio && d.folio.length >= 30 ? d.folio : "") || d.uuid || d.folio || d.id).toUpperCase();
+      const serie = fm.serie || d.serie || "";
+      const folioInterno = fm.folio || d.folio_interno || (d.folio && d.folio.length < 30 ? d.folio : "");
+      const serieFolioLabel = (serie || folioInterno) ? `${serie}${serie && folioInterno ? "-" : ""}${folioInterno}` : "S/N";
+
+      // Fechas completas
+      const fechaEmisionRaw = fm.fecha_emision || d.issue_date || d.fecha || "--";
+      const fechaEmision = String(fechaEmisionRaw).replace("T", " ");
+      const fechaTimbrado = String(fm.fecha_timbrado || d.fecha_timbrado || (d.issue_date ? `${d.issue_date}T12:00:00` : "--")).replace("T", " ");
+      const fechaVencimiento = d.due_date || fm.fecha_vencimiento || d.issue_date || "--";
+      const fechaLiquidacion = isCxC ? d.collected_date : d.paid_date;
+
+      // Cuenta contable
+      const ctaCod = d.cuenta_contable || (isCxC ? "105.01 / 401.01" : "201.01 / 601.06");
+      const ctaNombre = CATALOGO_CUENTAS[d.cuenta_contable]?.nombre || (isCxC ? "Clientes / Ingresos por Servicios" : "Proveedores / Gastos Operativos");
+
+      // Cabecera
       document.getElementById('view-empresa-nombre').innerText = empresaOficial;
-      document.getElementById('view-empresa-meta').innerText = `RFC Matriz: ${rfcEmpresaOficial} | Cuentas Contables Oficiales`;
+      document.getElementById('view-empresa-meta').innerText = `Entidad: ${empresaOficial} | BD: emco-accounting`;
+      document.getElementById('view-cuenta-contable').innerText = `Cuenta Contable: ${ctaCod} — ${ctaNombre}`;
       document.getElementById('badge-tipo-operacion').innerText = isCxC ? "CUENTA POR COBRAR (CxC)" : "CUENTA POR PAGAR (CxP)";
-      document.getElementById('view-tipo-comprobante').innerText = isCxC ? "Acuse Canónico de Factura Emitida a Cliente" : "Acuse Canónico de Pasivo de Proveedor";
+      document.getElementById('view-tipo-comprobante').innerText = fm.tipo_comprobante || (isCxC ? "I - Ingreso (Factura Emitida)" : "I - Ingreso / Egreso (Factura Proveedor)");
+      document.getElementById('view-serie-folio').innerText = serieFolioLabel;
       document.getElementById('view-folio-control').innerText = d.folio || uuid;
 
+      // Bloque de 4 fechas
+      document.getElementById('view-fecha-emision').innerText = fechaEmision;
+      document.getElementById('view-fecha-timbrado-top').innerText = fechaTimbrado;
+      document.getElementById('view-fecha-vencimiento').innerText = fechaVencimiento;
+      document.getElementById('label-fecha-liquidacion').innerText = isCxC ? "Fecha Cobro Real" : "Fecha Pago Real";
+      document.getElementById('view-fecha-liquidacion').innerText = fechaLiquidacion || "PENDIENTE";
+
+      // Emisor y Receptor con C.P. y Regímenes
       document.getElementById('view-emisor-nombre').innerText = emisorNombre;
       document.getElementById('view-emisor-rfc').innerText = `RFC: ${emisorRfc}`;
+      document.getElementById('view-emisor-regimen').innerText = emisorRegimen;
+      document.getElementById('view-emisor-cp').innerText = emisorCP;
+      if (fm.domicilio_emisor) {
+        document.getElementById('view-emisor-domicilio-row').classList.remove('hidden');
+        document.getElementById('view-emisor-domicilio').innerText = fm.domicilio_emisor;
+      }
 
       document.getElementById('view-receptor-nombre').innerText = receptorNombre;
       document.getElementById('view-receptor-rfc').innerText = `RFC: ${receptorRfc}`;
+      document.getElementById('view-receptor-uso').innerText = receptorUso;
+      document.getElementById('view-receptor-cp').innerText = receptorCP;
+      document.getElementById('view-receptor-regimen').innerText = receptorRegimen;
 
-      // Detalle
-      document.getElementById('view-concepto-desc').innerText = d.concept || `Operación Contable Registrada: ${d.folio || 'Comprobante Fiscal'}`;
-      document.getElementById('view-concepto-unit').innerText = `$${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      document.getElementById('view-concepto-total').innerText = `$${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      // Conceptos (renderiza arreglo completo si existe en fiscal_metadata, o el concepto consolidado)
+      const tbodyConceptos = document.getElementById('view-conceptos-body');
+      if (Array.isArray(fm.conceptos) && fm.conceptos.length > 0) {
+        tbodyConceptos.innerHTML = fm.conceptos.map((c) => {
+          const cant = Number(c.cantidad || 1);
+          const pu = r2(c.valor_unitario ?? c.precio_unitario ?? c.importe ?? 0);
+          const imp = r2(c.importe ?? (cant * pu));
+          return `
+            <tr>
+              <td class="p-3 text-slate-800 font-medium">
+                <span>${c.descripcion || "Concepto comprobado"}</span>
+                <span class="block font-mono text-[10px] text-slate-500 mt-0.5">Clave ProdServ: ${c.clave_prod_serv || "80111600"} | Clave Unidad: ${c.clave_unidad || "E48"}</span>
+              </td>
+              <td class="p-3 text-center font-mono">${c.clave_unidad || "E48"} / ${cant}</td>
+              <td class="p-3 text-right font-mono">${fmt(pu)}</td>
+              <td class="p-3 text-right font-mono font-bold text-slate-900">${fmt(imp)}</td>
+            </tr>
+          `;
+        }).join("");
+      } else {
+        const descPrincipal = fm.concepto || d.concept || d.concepto || `Operación Fiscal Registrada (${d.folio || uuid})`;
+        tbodyConceptos.innerHTML = `
+          <tr>
+            <td class="p-3 text-slate-800 font-medium">
+              <span>${descPrincipal}</span>
+              <span class="block font-mono text-[10px] text-slate-500 mt-0.5">Folio / Control: ${d.folio || uuid} | Cuenta: ${ctaCod}</span>
+            </td>
+            <td class="p-3 text-center font-mono">E48 / 1.00</td>
+            <td class="p-3 text-right font-mono">${fmt(subtotal)}</td>
+            <td class="p-3 text-right font-mono font-bold text-slate-900">${fmt(subtotal)}</td>
+          </tr>
+        `;
+      }
 
-      // Importes
-      document.getElementById('view-subtotal').innerText = `$${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      document.getElementById('view-iva').innerText = `$${iva.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      document.getElementById('view-total-neto').innerText = `$${total.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      // Método, Forma de pago, Moneda y Auditoría
+      const metodoRaw = String(fm.metodo_pago || d.metodo_pago || "PPD").trim();
+      const formaRaw = String(fm.forma_pago || d.forma_pago || "99").trim();
+      document.getElementById('view-metodo-pago').innerText = METODOS_PAGO_SAT[metodoRaw] || metodoRaw;
+      document.getElementById('view-forma-pago').innerText = FORMAS_PAGO_SAT[formaRaw] || formaRaw;
+      document.getElementById('view-moneda').innerText = `${fm.moneda || "MXN"} ${fm.tipo_cambio ? `(T.C. ${fm.tipo_cambio})` : "- Peso Mexicano"}`;
 
       const statusMap = {
-        'PENDING': 'POR LIQUIDAR / PENDIENTE',
+        'PENDING': isCxC ? 'POR COBRAR / PENDIENTE' : 'POR PAGAR / PENDIENTE',
         'COLLECTED': 'COBRADA / LIQUIDADA',
         'PAID': 'PAGADA / LIQUIDADA'
       };
       const estatus = statusMap[d.status] || d.status || 'REGISTRADA';
-      document.getElementById('view-estatus-operativo').innerText = estatus;
+      const estatusEl = document.getElementById('view-estatus-operativo');
+      estatusEl.innerText = estatus;
+      estatusEl.className = `font-bold uppercase ${d.status === 'PENDING' ? 'text-amber-700' : 'text-emerald-700'}`;
 
-      // Cadenas de timbrado
+      document.getElementById('view-archivo-nombre').innerText = d.document_filename || "Captura directa en sistema";
+      document.getElementById('view-operador').innerText = `${d.registered_by_name || ""} (${d.registered_by || "Operador"})`;
+
+      // Totales exactos
+      document.getElementById('view-subtotal').innerText = fmt(subtotal);
+      if (descuento > 0) {
+        document.getElementById('row-descuento').classList.remove('hidden');
+        document.getElementById('view-descuento').innerText = `-${fmt(descuento)}`;
+      }
+      document.getElementById('view-iva').innerText = fmt(iva);
+      if (retenciones > 0) {
+        document.getElementById('row-retenciones').classList.remove('hidden');
+        document.getElementById('view-retenciones').innerText = `-${fmt(retenciones)}`;
+      }
+      document.getElementById('view-total-neto').innerText = fmt(total);
+      document.getElementById('view-saldo-pendiente').innerText = fmt(d.balance ?? (d.status === 'PENDING' ? total : 0));
+
+      // Cadenas de timbrado y sellos reales
       document.getElementById('view-uuid').innerText = uuid;
       document.getElementById('view-fecha-timbrado').innerText = fechaTimbrado;
 
-      const selloMock = d.sello_cfdi || "vKxR8L2jY...aT01uYqW4vZb/Kj9uC3s4L5Q==";
-      const selloSatMock = d.sello_sat || "mPx7A8kL0...wQ91eR4uI/Vo2lK3m4N5P==";
-      const noCertSat = d.no_certificado_sat || "00001000000504465028";
-      const rfcPac = d.rfc_pac || "SAT970701NN3";
+      const selloCfdi = fm.sello_cfdi || d.sello_cfdi || "Sin sello CFDI adjunto (Captura manual / PDF simple)";
+      const selloSat = fm.sello_sat || d.sello_sat || "Sin sello SAT adjunto";
+      const noCertSat = fm.no_certificado_sat || d.no_certificado_sat || "No disponible";
+      const rfcPac = fm.rfc_prov_certif || d.rfc_pac || "No disponible";
+      const cadenaOriginal = fm.cadena_original || d.cadena_original || `||1.1|${uuid}|${fechaTimbrado}|${rfcPac}|${noCertSat}||`;
 
-      const cadenaOriginal = `||1.1|${uuid}|${fechaTimbrado}|${rfcPac}|${selloMock.substring(0, 30)}...|${noCertSat}||`;
       document.getElementById('view-cadena-original').innerText = cadenaOriginal;
-      document.getElementById('view-sello-cfdi').innerText = selloMock;
-      document.getElementById('view-sello-sat').innerText = selloSatMock;
+      document.getElementById('view-sello-cfdi').innerText = selloCfdi;
+      document.getElementById('view-sello-sat').innerText = selloSat;
       document.getElementById('view-no-cert-sat').innerText = noCertSat;
       document.getElementById('view-rfc-pac').innerText = rfcPac;
 
       // QR Oficial del SAT
       const totalSatFormatted = Number(total).toFixed(6);
-      const ultimos8Sello = selloMock.slice(-8);
-      const satUrl = `https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?id=${uuid}&re=${emisorRfc}&rr=${receptorRfc}&tt=${totalSatFormatted}&fe=${encodeURIComponent(ultimos8Sello)}`;
+      const ultimos8Sello = selloCfdi.length >= 8 ? selloCfdi.slice(-8) : "00000000";
+      const satUrl = `https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?id=${encodeURIComponent(uuid)}&re=${encodeURIComponent(emisorRfc)}&rr=${encodeURIComponent(receptorRfc)}&tt=${totalSatFormatted}&fe=${encodeURIComponent(ultimos8Sello)}`;
 
       document.getElementById('sat-portal-link').href = satUrl;
 
@@ -414,14 +596,13 @@
       qrContainer.innerHTML = '';
       new QRCode(qrContainer, {
         text: satUrl,
-        width: 110,
-        height: 110,
+        width: 112,
+        height: 112,
         colorDark: "#0f172a",
         colorLight: "#ffffff",
         correctLevel: QRCode.CorrectLevel.M
       });
 
-      // Si existe documento físico original
       const btnOrig = document.getElementById('btn-original-file');
       if (d.document_url) {
         btnOrig.href = d.document_url;
@@ -433,7 +614,7 @@
       const el = document.getElementById('acuse-printable-card');
       const folio = currentDocument?.folio || docId || 'CFDI';
       const opt = {
-        margin: [10, 10, 10, 10],
+        margin: [8, 8, 8, 8],
         filename: `Acuse_Fiscal_${folio}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, logging: false },

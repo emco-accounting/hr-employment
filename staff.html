@@ -394,7 +394,6 @@
     const auth = getAuth(mainApp);
     const db = getFirestore(mainApp, "emco-accounting");
 
-    // Instancia secundaria aislada en memoria para evitar colisión de tokens
     const secondaryApp = initializeApp(firebaseConfig, "SecondaryStaffAdmin");
     const secondaryAuth = getAuth(secondaryApp);
     setPersistence(secondaryAuth, inMemoryPersistence).catch(console.warn);
@@ -464,7 +463,6 @@
       }
     }
 
-    // ARRANQUE Y VALIDACIÓN DE SESIÓN RBAC
     onAuthStateChanged(auth, async (user) => {
       const shield = document.getElementById("auth-shield");
       if (!user) {
@@ -484,7 +482,6 @@
         currentUserData = staffSnap.data();
         isSuperAdmin = currentUserData.role_id === "SUPERADMIN";
 
-        // Obtener permisos del rol
         const roleSnap = await getDoc(doc(db, "system_roles", currentUserData.role_id));
         if (roleSnap.exists()) {
           userPermissions = roleSnap.data().permissions || [];
@@ -498,10 +495,8 @@
           return;
         }
 
-        // Adaptar interfaz si no es SUPERADMIN
         ajustarUIPorPrivilegios();
 
-        // Cargar flujos en tiempo real con manejo de error
         initRolesStream();
         initStaffListener();
         initSystemModulesListener();
@@ -529,7 +524,6 @@
         modeBadge.innerText = `MODO CONSULTA (${currentUserData.role_id})`;
         modeBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-amber-500/30 text-amber-400 bg-amber-500/10";
 
-        // Ocultar acciones de escritura/mutación de gobernanza
         if (btnInject) btnInject.classList.add("hidden");
         if (adminRoleActions) adminRoleActions.classList.add("hidden");
         if (matrixSelectionActions) matrixSelectionActions.classList.add("hidden");
@@ -574,7 +568,6 @@
       document.getElementById('modal-reset-pass').classList.toggle('hidden', !show);
     };
 
-    // ESCUCHA REACTIVA DE ROLES CON RETORNO SEGURO
     function initRolesStream() {
       onSnapshot(collection(db, "system_roles"), (snap) => {
         rolesCache = {};
@@ -615,7 +608,6 @@
       });
     }
 
-    // ESCUCHA REACTIVA DE MÓDULOS DEL SISTEMA
     function initSystemModulesListener() {
       onSnapshot(collection(db, "system_modules"), (snap) => {
         systemModulesList = [];
@@ -627,7 +619,6 @@
       });
     }
 
-    // ESCUCHA DEL DIRECTORIO DE STAFF
     function initStaffListener() {
       onSnapshot(collection(db, "staff_users"), (snap) => {
         rawStaffList = [];
@@ -693,7 +684,6 @@
           }).join('');
         }
 
-        // Acciones disponibles únicamente para SUPERADMIN
         let acciones = `<span class="text-[11px] font-mono text-slate-500 italic">Solo Lectura</span>`;
         if (isSuperAdmin) {
           acciones = `
@@ -739,7 +729,6 @@
       tbody.innerHTML = html;
     };
 
-    // ALTA DE COLABORADOR (SOLO SUPERADMIN)
     document.getElementById('form-staff').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!isSuperAdmin) return alert("Función exclusiva para administradores.");
@@ -855,7 +844,7 @@
       }
     };
 
-    // MATRIZ RBAC
+    // MATRIZ RBAC HOMOLOGADA (11 MÓDULOS CORE + DINÁMICOS)
     window.abrirMatrizPermisos = () => {
       toggleModalRoles(true);
       const selectMatrix = document.getElementById('select-role-edit');
@@ -890,6 +879,10 @@
       const modulosNativos = [
         { label: "Cuentas por Cobrar (CxC)", slug: "cxc" },
         { label: "Cuentas por Pagar (CxP)", slug: "cxp" },
+        { label: "Otros Ingresos (402.01)", slug: "otros_ingresos" },
+        { label: "Control de Gastos (601.xx)", slug: "control_gastos" },
+        { label: "Pre-Nómina & Padrón", slug: "prenomina" },
+        { label: "Nómina Oficial & Dispersión", slug: "nomina" },
         { label: "Activos & Hardware LISR", slug: "assets" },
         { label: "Tablero Gerencial", slug: "gerencial" },
         { label: "Consola de Auditoría (Logs)", slug: "audit" },
@@ -937,13 +930,12 @@
 
       html += `</div></div>`;
 
-      // Módulos dinámicos
       if (systemModulesList.length > 0) {
         html += `
           <div class="border border-slate-800 rounded-xl p-4 bg-slate-950/60 space-y-3">
             <div class="flex justify-between items-center">
               <span class="text-xs font-mono font-bold uppercase text-emerald-400 flex items-center gap-2">
-                <i class="ph-bold ph-cube"></i> Módulos Dinámicos & Extensiones
+                <i class="ph-bold ph-cube"></i> Módulos Dinámicos & Extensiones (Caja Chica, Estados Financieros, etc.)
               </span>
               <span class="text-[10px] font-mono text-slate-500">${systemModulesList.length} Extensiones</span>
             </div>

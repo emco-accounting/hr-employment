@@ -125,6 +125,8 @@
           <option value="ALL">Todas las Categorías de Evento</option>
           <option value="AUTH">Sesiones (Login / Logout)</option>
           <option value="INVOICE">Facturas (CxC / CxP)</option>
+          <option value="GASTO_INGRESO">Control de Gastos & Otros Ingresos</option>
+          <option value="NOMINA">Nómina & Pre-Nómina</option>
           <option value="ASSET">Activos & Depreciación</option>
           <option value="MODULE">Módulos & Esquemas (Studio / Importación)</option>
           <option value="DYNAMIC">Registros de Módulos Dinámicos</option>
@@ -229,9 +231,9 @@
     const auth = getAuth(app);
     const db = getFirestore(app, "emco-accounting");
 
-    const EMPRESAS = {
-      "cesar_gonzalez": "Cesar Geovanni Gonzalez Contreras",
-      "hr_employment": "HR Employment"
+    const fechaLocalHoy = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     };
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -286,7 +288,7 @@
 
           if (l.company_id === "cesar_gonzalez") cgCount++;
           if (l.company_id === "hr_employment") hrCount++;
-          if (l.action && (l.action.includes("DELETED") || l.action.includes("MUTATED") || l.action.includes("SUSPENDED"))) {
+          if (l.action && (l.action.includes("DELETED") || l.action.includes("MUTATED") || l.action.includes("SUSPENDED") || l.action.includes("ANULADA"))) {
             dangerCount++;
           }
         });
@@ -315,10 +317,16 @@
           const actionUpper = (l.action || '').toUpperCase();
           if (act === 'MODULE') {
             if (!actionUpper.includes("MODULE") && !actionUpper.includes("SCHEMA")) return false;
+          } else if (act === 'GASTO_INGRESO') {
+            if (!actionUpper.includes("GASTO") && !actionUpper.includes("INGRESO")) return false;
+          } else if (act === 'NOMINA') {
+            if (!actionUpper.includes("NOMINA") && !actionUpper.includes("TRABAJADOR")) return false;
           } else if (act === 'DYNAMIC') {
             if (!actionUpper.includes("DYNAMIC")) return false;
           } else if (act === 'STAFF') {
             if (!actionUpper.includes("STAFF") && !actionUpper.includes("RBAC") && !actionUpper.includes("ROLES")) return false;
+          } else if (act === 'DELETED') {
+            if (!actionUpper.includes("DELETED") && !actionUpper.includes("ANULADA") && !actionUpper.includes("ELIMINADO")) return false;
           } else {
             if (!actionUpper.includes(act)) return false;
           }
@@ -348,9 +356,9 @@
         const dateStr = l.timestamp?.toDate ? l.timestamp.toDate().toLocaleString('es-MX') : 'Reciente';
 
         let badgeColor = "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
-        if (l.action?.includes("DELETED") || l.action?.includes("SUSPENDED")) {
+        if (l.action?.includes("DELETED") || l.action?.includes("SUSPENDED") || l.action?.includes("ANULADA") || l.action?.includes("ELIMINADO")) {
           badgeColor = "bg-rose-500/10 text-rose-400 border-rose-500/20";
-        } else if (l.action?.includes("PAID") || l.action?.includes("COLLECTED") || l.action?.includes("AUTH") || l.action?.includes("SUCCESS")) {
+        } else if (l.action?.includes("PAID") || l.action?.includes("COLLECTED") || l.action?.includes("AUTH") || l.action?.includes("SUCCESS") || l.action?.includes("CONTABILIZADO")) {
           badgeColor = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
         } else if (l.action?.includes("MODULE") || l.action?.includes("DYNAMIC") || l.action?.includes("ROLES") || l.action?.includes("MUTATED")) {
           badgeColor = "bg-amber-500/10 text-amber-400 border-amber-500/20";
@@ -423,7 +431,7 @@
 
       const rows = rawLogs.map(l => ({
         "ID Registro": l.id,
-        "Timestamp": l.timestamp?.toDate ? l.timestamp.toDate().toISOString() : '',
+        "Timestamp": l.timestamp?.toDate ? l.timestamp.toDate().toLocaleString('es-MX') : '',
         "Usuario": l.user_email || '',
         "Nombre": l.user_name || '',
         "Rol": l.role_id || '',
@@ -436,7 +444,7 @@
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Auditoria");
-      XLSX.writeFile(wb, `Auditoria_ContaCore_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.writeFile(wb, `Auditoria_ContaCore_${fechaLocalHoy()}.xlsx`);
     };
 
     window.logoutSession = async () => {

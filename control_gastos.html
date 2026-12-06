@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -102,10 +103,17 @@
     <header class="bg-slate-900/70 border-b border-slate-800/80 px-8 py-4 flex flex-wrap justify-between items-center gap-4 sticky top-0 z-10 backdrop-blur-md">
       <div>
         <h2 class="text-xl font-bold text-white tracking-tight">Control de Gastos Operativos</h2>
-        <span class="text-xs text-slate-400 font-mono">Clasificación por cuenta NIF/SAT y emisión automática en libro mayor (accounting_ledger)</span>
+        <span class="text-xs text-slate-400 font-mono">Clasificación NIF/SAT, lectura IA fija y emisión en libro mayor (accounting_ledger)</span>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/80 border border-emerald-500/30 text-xs font-mono text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+          <span class="text-emerald-400 font-semibold">Motor IA Activo</span>
+        </div>
         <input type="month" id="filtro-periodo" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-200 outline-none focus:border-rose-500">
+        <button onclick="exportarExcel()" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+          <i class="ph-bold ph-microsoft-excel-logo"></i> Excel
+        </button>
         <button onclick="abrirModalGasto()" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-lg shadow-rose-600/20">
           <i class="ph-bold ph-plus text-sm"></i> Registrar Gasto
         </button>
@@ -142,12 +150,12 @@
                 <th class="py-3 px-4">Fecha</th>
                 <th class="py-3 px-4">Cuenta</th>
                 <th class="py-3 px-4">Proveedor</th>
-                <th class="py-3 px-4">Concepto</th>
+                <th class="py-3 px-4">Concepto / Folio</th>
                 <th class="py-3 px-4">Fuente Pago</th>
                 <th class="py-3 px-4 text-right">Subtotal</th>
                 <th class="py-3 px-4 text-right">IVA</th>
                 <th class="py-3 px-4 text-right">Total</th>
-                <th class="py-3 px-4 text-center">Soporte</th>
+                <th class="py-3 px-4 text-center">Acciones</th>
               </tr>
             </thead>
             <tbody id="tabla-gastos-body" class="divide-y divide-slate-800/60">
@@ -161,21 +169,35 @@
     </div>
   </main>
 
-  <!-- MODAL NUEVO GASTO -->
-  <div id="modal-gasto" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
-    <div class="bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-700/80 space-y-5">
+  <!-- MODAL NUEVO GASTO CON IMPORTADOR INTELIGENTE -->
+  <div id="modal-gasto" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden flex items-center justify-center p-4 z-50 overflow-y-auto">
+    <div class="bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-700/80 space-y-4 my-auto">
       <div class="flex justify-between items-center border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2">
           <i class="ph-bold ph-receipt text-rose-400 text-xl"></i>
           <div>
             <h4 class="text-base font-bold text-white">Registrar Gasto Operativo</h4>
-            <span class="text-[11px] font-mono text-slate-400">Impacta Estado de Resultados, IVA y Bancos/Caja/Pasivos</span>
+            <span class="text-[11px] font-mono text-slate-400">Importación .XML / .PDF / .PNG / .TXT o captura directa</span>
           </div>
         </div>
         <button onclick="cerrarModalGasto()" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
       </div>
 
-      <form id="form-gasto" class="space-y-4 text-xs font-medium text-slate-300">
+      <!-- ZONA DE IMPORTACIÓN RÁPIDA -->
+      <div class="border-2 border-dashed border-slate-700 hover:border-rose-500 rounded-xl p-3.5 text-center bg-slate-950/60 cursor-pointer relative transition">
+        <input type="file" id="gas-file" accept=".xml,.pdf,.txt,.png,.jpg,.jpeg" class="absolute inset-0 opacity-0 cursor-pointer z-10" onchange="procesarComprobanteGasto(event)">
+        <div id="gas-upload-idle" class="space-y-0.5">
+          <p class="text-xs font-semibold text-slate-200"><i class="ph-bold ph-scan text-rose-400"></i> Sube XML, PDF, PNG, JPG o TXT para autocompletar</p>
+          <p id="gas-file-status" class="text-[10px] font-mono text-slate-500">Extracción exacta vía CFDI Nativo + Gemini 2.5 Flash</p>
+        </div>
+        <div id="gas-upload-loading" class="hidden py-1">
+          <p class="text-xs font-mono text-rose-300"><i class="ph ph-spinner animate-spin"></i> Analizando comprobante...</p>
+        </div>
+      </div>
+
+      <form id="form-gasto" class="space-y-3.5 text-xs font-medium text-slate-300">
+        <input type="hidden" id="gas-archivo-nombre" value="">
+
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block uppercase tracking-wider text-slate-400 mb-1">Fecha del Gasto</label>
@@ -209,27 +231,29 @@
           </div>
         </div>
 
-        <div>
-          <label class="block uppercase tracking-wider text-slate-400 mb-1">Concepto del Gasto</label>
-          <input type="text" id="gas-concepto" placeholder="Ej: Pauta reclutamiento Monterrey, traslado operativo, consumibles..." required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-rose-500">
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="block uppercase tracking-wider text-slate-400 mb-1">Concepto del Gasto</label>
+            <input type="text" id="gas-concepto" placeholder="Ej: Pauta reclutamiento, traslado operativo..." required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-rose-500">
+          </div>
+          <div>
+            <label class="block uppercase tracking-wider text-slate-400 mb-1">Folio / UUID</label>
+            <input type="text" id="gas-folio" placeholder="Opcional" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-indigo-300 font-mono outline-none focus:border-rose-500">
+          </div>
         </div>
 
         <div class="grid grid-cols-3 gap-3 bg-slate-950/70 p-3 rounded-xl border border-slate-800">
           <div>
             <label class="block uppercase tracking-wider text-slate-400 mb-1">Subtotal ($)</label>
-            <input type="number" step="0.01" min="0.01" id="gas-subtotal" required oninput="recalcularGasto()" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white font-mono outline-none focus:border-rose-500">
+            <input type="number" step="0.01" min="0" id="gas-subtotal" required oninput="recalcularGastoPorSub()" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white font-mono outline-none focus:border-rose-500">
           </div>
           <div>
-            <label class="block uppercase tracking-wider text-slate-400 mb-1">Tasa IVA</label>
-            <select id="gas-tasa-iva" onchange="recalcularGasto()" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white font-mono outline-none focus:border-rose-500">
-              <option value="0.16" selected>16% (Con Factura CFDI)</option>
-              <option value="0.08">8% (Frontera)</option>
-              <option value="0">0% (Ticket / Exento)</option>
-            </select>
+            <label class="block uppercase tracking-wider text-indigo-300 mb-1">IVA ($ MXN)</label>
+            <input type="number" step="0.01" min="0" id="gas-iva" value="0.00" required oninput="recalcularGastoPorSub()" class="w-full px-3 py-2 bg-slate-900 border border-indigo-500/30 rounded-xl text-indigo-300 font-mono outline-none focus:border-rose-500">
           </div>
           <div>
-            <label class="block uppercase tracking-wider text-slate-400 mb-1">Total Gasto ($)</label>
-            <input type="number" step="0.01" id="gas-total" readonly class="w-full px-3 py-2 bg-slate-900/60 border border-slate-800 rounded-xl text-rose-400 font-bold font-mono outline-none">
+            <label class="block uppercase tracking-wider text-rose-400 mb-1">Total Gasto ($)</label>
+            <input type="number" step="0.01" min="0.01" id="gas-total" required oninput="recalcularGastoPorTotal()" class="w-full px-3 py-2 bg-slate-900 border border-rose-500/40 rounded-xl text-rose-400 font-bold font-mono outline-none focus:border-rose-500">
           </div>
         </div>
 
@@ -252,10 +276,10 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, doc, getDoc, query, where, orderBy,
+      getFirestore, collection, addDoc, deleteDoc, doc, getDoc, query, where, orderBy,
       onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-    import { polizaGastoOperativo } from "./contabilidad_core.js";
+    import { polizaGastoOperativo, anularPolizasPorOrigen } from "./contabilidad_core.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDg3sOINhPnnBsNQVkIFweGA0dTHTqTGeM",
@@ -271,6 +295,9 @@
     const auth = getAuth(app);
     const db = getFirestore(app, "emco-accounting");
 
+    const GEMINI_API_KEY = "AQ.Ab8RN6JNFAvDTl_O6CDRQRzfs4yUUAgArZ4SPYAmomw_Jh0D3g";
+    const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+
     const urlParams = new URLSearchParams(window.location.search);
     let activeCompanyId = urlParams.get("empresa") || localStorage.getItem("active_company_id") || "cesar_gonzalez";
     localStorage.setItem("active_company_id", activeCompanyId);
@@ -278,9 +305,14 @@
     let currentUser = null;
     let currentUserStaff = null;
     let unsubscribeGastos = null;
+    let listaGastosCache = [];
 
     const fmtMXN = (val) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(val || 0));
     const r2 = (num) => Math.round((Number(num || 0) + Number.EPSILON) * 100) / 100;
+    const fechaLocalHoy = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
 
     function syncNavLinks() {
       const q = `?empresa=${encodeURIComponent(activeCompanyId)}`;
@@ -312,9 +344,7 @@
     };
 
     syncNavLinks();
-
-    const hoy = new Date();
-    document.getElementById("filtro-periodo").value = hoy.toISOString().slice(0, 7);
+    document.getElementById("filtro-periodo").value = fechaLocalHoy().slice(0, 7);
     document.getElementById("filtro-periodo").addEventListener("change", escucharGastos);
 
     onAuthStateChanged(auth, async (user) => {
@@ -349,7 +379,10 @@
 
     window.abrirModalGasto = () => {
       document.getElementById("form-gasto").reset();
-      document.getElementById("gas-fecha").value = new Date().toISOString().split("T")[0];
+      document.getElementById("gas-fecha").value = fechaLocalHoy();
+      document.getElementById("gas-iva").value = "0.00";
+      document.getElementById("gas-archivo-nombre").value = "";
+      document.getElementById("gas-file-status").innerText = "Extracción exacta vía CFDI Nativo + Gemini 2.5 Flash";
       document.getElementById("modal-gasto").classList.remove("hidden");
     };
 
@@ -357,12 +390,137 @@
       document.getElementById("modal-gasto").classList.add("hidden");
     };
 
-    window.recalcularGasto = () => {
+    window.recalcularGastoPorSub = () => {
       const subtotal = r2(document.getElementById("gas-subtotal").value);
-      const tasa = Number(document.getElementById("gas-tasa-iva").value || 0);
-      const iva = r2(subtotal * tasa);
-      const total = r2(subtotal + iva);
-      document.getElementById("gas-total").value = total.toFixed(2);
+      const iva = r2(document.getElementById("gas-iva").value);
+      document.getElementById("gas-total").value = r2(subtotal + iva).toFixed(2);
+    };
+
+    window.recalcularGastoPorTotal = () => {
+      const total = r2(document.getElementById("gas-total").value);
+      const iva = r2(document.getElementById("gas-iva").value);
+      document.getElementById("gas-subtotal").value = r2(Math.max(0, total - iva)).toFixed(2);
+    };
+
+    // =========================================================================
+    // IMPORTADOR INTELIGENTE (.XML, .PDF, .TXT, .PNG, .JPG)
+    // =========================================================================
+    window.procesarComprobanteGasto = async (e) => {
+      const file = e.target?.files?.[0];
+      if (!file) return;
+
+      const idle = document.getElementById("gas-upload-idle");
+      const load = document.getElementById("gas-upload-loading");
+      idle.classList.add("hidden");
+      load.classList.remove("hidden");
+
+      try {
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        document.getElementById("gas-archivo-nombre").value = file.name;
+
+        if (ext === "xml") {
+          const text = await file.text();
+          const xmlDoc = new DOMParser().parseFromString(text, "application/xml");
+          if (xmlDoc.querySelector("parsererror")) throw new Error("XML inválido.");
+
+          const comp = xmlDoc.getElementsByTagNameNS("*", "Comprobante")[0] || xmlDoc.documentElement;
+          const emisor = xmlDoc.getElementsByTagNameNS("*", "Emisor")[0];
+          const timbre = xmlDoc.getElementsByTagNameNS("*", "TimbreFiscalDigital")[0];
+          const conceptos = Array.from(xmlDoc.getElementsByTagNameNS("*", "Concepto"));
+
+          const sub = r2(Math.max(0, Number(comp?.getAttribute("SubTotal") || 0) - Number(comp?.getAttribute("Descuento") || 0)));
+          const tot = r2(comp?.getAttribute("Total") || 0);
+          let iva = 0;
+          const impNode = Array.from(xmlDoc.getElementsByTagNameNS("*", "Impuestos")).find(el => el.parentNode === comp);
+          if (impNode) {
+            Array.from(impNode.getElementsByTagNameNS("*", "Traslado")).forEach(t => {
+              if (t.getAttribute("Impuesto") === "002") iva = r2(iva + Number(t.getAttribute("Importe") || 0));
+            });
+          }
+          if (iva === 0 && tot > sub) iva = r2(tot - sub);
+
+          const desc = conceptos.map(c => `${c.getAttribute("Cantidad") || "1"}x ${c.getAttribute("Descripcion") || ""}`.trim()).join("; ");
+          const fechaRaw = comp?.getAttribute("Fecha") || "";
+
+          document.getElementById("gas-proveedor").value = emisor?.getAttribute("Nombre") || emisor?.getAttribute("Rfc") || "";
+          if (/^\d{4}-\d{2}-\d{2}/.test(fechaRaw)) document.getElementById("gas-fecha").value = fechaRaw.slice(0, 10);
+          document.getElementById("gas-folio").value = timbre?.getAttribute("UUID") || comp?.getAttribute("Folio") || "";
+          document.getElementById("gas-concepto").value = desc || "Gasto comprobado con CFDI";
+          document.getElementById("gas-subtotal").value = sub.toFixed(2);
+          document.getElementById("gas-iva").value = iva.toFixed(2);
+          document.getElementById("gas-total").value = tot.toFixed(2);
+        } else {
+          const parts = [{
+            text: `Extrae datos exactos de este comprobante de gasto en JSON estricto:
+{
+  "proveedor": "Nombre del proveedor",
+  "fecha": "YYYY-MM-DD",
+  "folio": "Folio, ticket o UUID",
+  "concepto": "Descripción de artículos o servicios",
+  "subtotal": 0.00,
+  "iva": 0.00,
+  "total": 0.00,
+  "cuenta": "601.06 | 601.03 | 601.02 | 601.04 | 501.01"
+}
+Regla: subtotal + iva = total.`
+          }];
+
+          if (ext === "txt") {
+            parts.push({ text: await file.text() });
+          } else {
+            const b64 = await new Promise((res, rej) => {
+              const r = new FileReader();
+              r.onload = () => res((r.result || "").split(",")[1]);
+              r.onerror = rej;
+              r.readAsDataURL(file);
+            });
+            const mimeMap = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg" };
+            parts.push({ inline_data: { mime_type: mimeMap[ext] || "image/png", data: b64 } });
+          }
+
+          let parsed = null;
+          for (const model of GEMINI_MODELS) {
+            try {
+              const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  contents: [{ parts }],
+                  generationConfig: { temperature: 0.0, responseMimeType: "application/json" }
+                })
+              });
+              if (!resp.ok) continue;
+              const j = await resp.json();
+              const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (txt) { parsed = JSON.parse(txt); break; }
+            } catch (_) {}
+          }
+          if (!parsed) throw new Error("No se pudo extraer información del archivo.");
+
+          const tot = r2(parsed.total || 0);
+          const iva = r2(parsed.iva || 0);
+          let sub = r2(parsed.subtotal || 0);
+          if (tot > 0 && Math.abs(r2(sub + iva) - tot) > 0.01) sub = tot >= iva ? r2(tot - iva) : tot;
+
+          if (parsed.proveedor) document.getElementById("gas-proveedor").value = parsed.proveedor;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(parsed.fecha)) document.getElementById("gas-fecha").value = parsed.fecha;
+          if (parsed.folio) document.getElementById("gas-folio").value = parsed.folio;
+          if (parsed.concepto) document.getElementById("gas-concepto").value = parsed.concepto;
+          if (["601.06", "601.03", "601.02", "601.04", "501.01"].includes(parsed.cuenta)) {
+            document.getElementById("gas-cuenta").value = parsed.cuenta;
+          }
+          document.getElementById("gas-subtotal").value = sub.toFixed(2);
+          document.getElementById("gas-iva").value = iva.toFixed(2);
+          document.getElementById("gas-total").value = tot.toFixed(2);
+        }
+
+        document.getElementById("gas-file-status").innerText = `Leído correctamente: ${file.name}`;
+      } catch (err) {
+        alert("Aviso al leer archivo: " + err.message);
+      } finally {
+        idle.classList.remove("hidden");
+        load.classList.add("hidden");
+      }
     };
 
     document.getElementById("form-gasto").addEventListener("submit", async (e) => {
@@ -376,14 +534,21 @@
         const fuente_pago = document.getElementById("gas-fuente").value;
         const cuenta_gasto = document.getElementById("gas-cuenta").value;
         const proveedor = document.getElementById("gas-proveedor").value.trim();
-        const concepto_gasto = document.getElementById("gas-concepto").value.trim();
+        const folio = document.getElementById("gas-folio").value.trim();
+        const conceptoBase = document.getElementById("gas-concepto").value.trim();
+        const concepto_gasto = folio ? `${conceptoBase} [${folio}]` : conceptoBase;
         const subtotal = r2(document.getElementById("gas-subtotal").value);
-        const tasaIva = Number(document.getElementById("gas-tasa-iva").value || 0);
-        const iva = r2(subtotal * tasaIva);
-        const total = r2(subtotal + iva);
+        const iva = r2(document.getElementById("gas-iva").value);
+        const total = r2(document.getElementById("gas-total").value);
         const comprobante_url = document.getElementById("gas-comprobante").value.trim();
+        const archivo_origen = document.getElementById("gas-archivo-nombre").value || "";
 
-        // 1. Guardar registro en colección control_gastos
+        if (total <= 0 || Math.abs(r2(subtotal + iva) - total) > 0.01) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="ph-bold ph-check-circle"></i> Contabilizar Gasto y Emitir Póliza`;
+          return alert("Error de integridad: Subtotal + IVA debe ser igual al Total del gasto.");
+        }
+
         const gastoRef = await addDoc(collection(db, "control_gastos"), {
           company_id: activeCompanyId,
           fecha,
@@ -391,17 +556,18 @@
           fuente_pago,
           cuenta_gasto,
           proveedor,
+          folio,
           concepto_gasto,
           subtotal,
           iva,
           total,
           comprobante_url,
+          archivo_origen,
           estatus: "CONTABILIZADO",
           created_by: currentUser?.email || "SYSTEM",
           created_at: serverTimestamp()
         });
 
-        // 2. Disparar póliza automática en ContaCore (accounting_ledger)
         const poliza = await polizaGastoOperativo(db, {
           company_id: activeCompanyId,
           fecha,
@@ -435,6 +601,43 @@
       }
     });
 
+    window.eliminarGasto = async (id) => {
+      const ok = confirm("¿Eliminar este gasto? También se anulará su póliza en el Balance General y Estado de Resultados.");
+      if (!ok) return;
+
+      try {
+        const res = await anularPolizasPorOrigen(db, {
+          company_id: activeCompanyId,
+          origen_doc_id: id,
+          motivo: "Eliminación de gasto en Control de Gastos",
+          user_uid: currentUser?.email || "SYSTEM"
+        });
+        await deleteDoc(doc(db, "control_gastos", id));
+        await logAudit("CONTROL_GASTO_DELETED", { gasto_id: id, polizas_anuladas: res.canceladas });
+      } catch (err) {
+        alert("Error al eliminar gasto: " + err.message);
+      }
+    };
+
+    window.exportarExcel = () => {
+      if (listaGastosCache.length === 0) return alert("Sin gastos en el periodo para exportar.");
+      const rows = listaGastosCache.map(item => ({
+        Fecha: item.fecha,
+        Cuenta: item.cuenta_gasto || "601.06",
+        Proveedor: item.proveedor,
+        Concepto: item.concepto_gasto,
+        "Fuente Pago": item.fuente_pago,
+        Subtotal: Number(item.subtotal || 0),
+        IVA: Number(item.iva || 0),
+        Total: Number(item.total || 0),
+        "Registrado Por": item.created_by || ""
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Control_Gastos");
+      XLSX.writeFile(wb, `Control_Gastos_${activeCompanyId}_${fechaLocalHoy()}.xlsx`);
+    };
+
     function escucharGastos() {
       if (unsubscribeGastos) unsubscribeGastos();
       const periodoFiltro = document.getElementById("filtro-periodo").value;
@@ -448,6 +651,7 @@
       unsubscribeGastos = onSnapshot(q, (snap) => {
         const tbody = document.getElementById("tabla-gastos-body");
         tbody.innerHTML = "";
+        listaGastosCache = [];
 
         let sumSub = 0;
         let sumIva = 0;
@@ -455,9 +659,10 @@
         let count = 0;
 
         snap.forEach((docSnap) => {
-          const item = docSnap.data();
+          const item = { id: docSnap.id, ...docSnap.data() };
           if (periodoFiltro && item.periodo !== periodoFiltro) return;
 
+          listaGastosCache.push(item);
           count++;
           sumSub = r2(sumSub + Number(item.subtotal || 0));
           sumIva = r2(sumIva + Number(item.iva || 0));
@@ -466,7 +671,7 @@
           const tr = document.createElement("tr");
           tr.className = "hover:bg-slate-800/40 transition";
           tr.innerHTML = `
-            <td class="py-3 px-4 font-mono text-slate-300">${item.fecha}</td>
+            <td class="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">${item.fecha}</td>
             <td class="py-3 px-4 font-mono text-rose-400">${item.cuenta_gasto || "601.06"}</td>
             <td class="py-3 px-4 font-semibold text-white">${item.proveedor}</td>
             <td class="py-3 px-4 text-slate-300">${item.concepto_gasto}</td>
@@ -474,10 +679,13 @@
             <td class="py-3 px-4 text-right font-mono text-slate-200">${fmtMXN(item.subtotal)}</td>
             <td class="py-3 px-4 text-right font-mono text-amber-300">${fmtMXN(item.iva)}</td>
             <td class="py-3 px-4 text-right font-mono font-bold text-rose-400">${fmtMXN(item.total)}</td>
-            <td class="py-3 px-4 text-center">
+            <td class="py-3 px-4 text-center whitespace-nowrap space-x-2">
               ${item.comprobante_url
-                ? `<a href="${item.comprobante_url}" target="_blank" class="text-indigo-400 hover:text-indigo-300 underline font-mono">Ver</a>`
-                : `<span class="text-slate-600 font-mono">--</span>`}
+                ? `<a href="${item.comprobante_url}" target="_blank" class="text-indigo-400 hover:text-indigo-300 underline font-mono">Soporte</a>`
+                : ""}
+              <button type="button" onclick="eliminarGasto('${item.id}')" class="text-slate-500 hover:text-rose-400 transition" title="Eliminar Gasto y Anular Póliza">
+                <i class="ph ph-trash text-sm"></i>
+              </button>
             </td>
           `;
           tbody.appendChild(tr);

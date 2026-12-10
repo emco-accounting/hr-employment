@@ -119,17 +119,17 @@
       </div>
     </div>
 
-    <!-- BANNER DE ADVERTENCIA DE INTEGRIDAD (CUENTAS FUERA DE CATÁLOGO O RANGO INVÁLIDO) -->
+    <!-- BANNER DE ADVERTENCIA DE INTEGRIDAD (CUENTAS FUERA DE CATÁLOGO, FECHAS INVÁLIDAS O RANGO) -->
     <div id="integrity-warning-banner" class="hidden bg-rose-500/10 border border-rose-500/40 rounded-2xl p-4 text-xs text-rose-200 flex items-center justify-between gap-3 no-print">
       <div class="flex items-center gap-2.5">
-        <i class="ph-bold ph-warning-octagon text-rose-400 text-xl"></i>
+        <i class="ph-bold ph-warning-octagon text-rose-400 text-xl shrink-0"></i>
         <span id="integrity-warning-text">Alerta de integridad detectada.</span>
       </div>
     </div>
 
-    <!-- PANEL DE CONTROL: SELECTOR TRI-EMPRESA + PERIODO -->
+    <!-- PANEL DE CONTROL: SELECTOR TRI-EMPRESA + FILTROS ESTRICTOS MES POR MES / PERIODO -->
     <section class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 md:p-5 space-y-4 no-print">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
         <!-- Selector Tri-Modal -->
         <div class="space-y-1.5">
           <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Modalidad Empresarial</span>
@@ -138,33 +138,61 @@
           </div>
         </div>
 
-        <!-- Filtros de Fecha y Atajos -->
+        <!-- Filtros Estrictos de Periodo y Mes Exacto -->
         <div class="flex flex-wrap items-end gap-3">
           <div>
-            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Atajo de Periodo</label>
+            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Tipo de Consulta</label>
             <select id="select-preset-periodo" onchange="aplicarAtajoPeriodo(this.value)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 font-semibold outline-none focus:border-indigo-500">
+              <option value="MES_ESPECIFICO" selected>Mes Específico (Estricto)</option>
               <option value="MES_ACTUAL">Mes Actual</option>
               <option value="MES_ANTERIOR">Mes Anterior</option>
               <option value="YTD">Acumulado Año (YTD)</option>
-              <option value="HISTORICO" selected>Histórico Completo (Todo)</option>
+              <option value="HISTORICO">Histórico Completo (Todo)</option>
               <option value="PERSONALIZADO">Rango Personalizado</option>
             </select>
           </div>
 
+          <!-- SELECTOR DIRECTO DE MES Y AÑO + NAVEGACIÓN MES A MES -->
+          <div id="control-mes-exacto" class="flex items-end gap-1.5">
+            <button type="button" onclick="navegarMes(-1)" class="px-2.5 py-2 bg-slate-950 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-300 font-mono transition" title="Mes Anterior">
+              &larr;
+            </button>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-indigo-300 font-bold mb-1">Mes Contable</label>
+              <input type="month" id="filter-mes-exacto" onchange="onMonthPickerChange()" class="bg-slate-950 border border-indigo-500/50 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none focus:border-indigo-400">
+            </div>
+            <button type="button" onclick="navegarMes(1)" class="px-2.5 py-2 bg-slate-950 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-300 font-mono transition" title="Mes Siguiente">
+              &rarr;
+            </button>
+          </div>
+
           <div>
-            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Desde (P&amp;L)</label>
+            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Desde (Inicio)</label>
             <input type="date" id="filter-fecha-inicio" onchange="onManualDateChange()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none focus:border-indigo-500">
           </div>
 
           <div>
-            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Corte Al (Balance / P&amp;L)</label>
+            <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Hasta / Corte Al</label>
             <input type="date" id="filter-fecha-corte" onchange="onManualDateChange()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none focus:border-indigo-500">
           </div>
         </div>
       </div>
 
+      <!-- BANDA DE CONFIRMACIÓN VISUAL DEL PERIODO ESTRICTO ACTIVO -->
+      <div class="bg-indigo-950/35 border border-indigo-500/25 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+        <div class="flex items-center gap-2 text-indigo-200">
+          <i class="ph-bold ph-calendar-check text-indigo-400 text-base"></i>
+          <span>Periodo Auditado: <strong id="banner-periodo-exacto" class="text-white">--</strong></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-[11px]">
+          <span class="text-slate-400">P&amp;L: <strong id="banner-pl-rango" class="text-emerald-300">Flujo estricto del rango</strong></span>
+          <span class="text-slate-600">&bull;</span>
+          <span class="text-slate-400">Balance: <strong id="banner-bg-corte" class="text-amber-300">Posición acumulada al corte</strong></span>
+        </div>
+      </div>
+
       <!-- Barra de Navegación de Reportes -->
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/80">
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
         <div class="inline-flex gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
           <button type="button" onclick="cambiarTabReporte('AMBOS')" id="tab-AMBOS" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white">
             Vista Ejecutiva Completa
@@ -177,13 +205,15 @@
           </button>
         </div>
 
-        <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400">
+        <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-400">
           <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input type="checkbox" id="toggle-ocultar-ceros" onchange="recalcularYRenderizar()" class="rounded bg-slate-950 border-slate-700 text-indigo-500 focus:ring-0">
             <span>Ocultar cuentas en $0.00</span>
           </label>
           <span class="text-slate-600">|</span>
-          <span id="badge-polizas-count" class="text-indigo-300">0 pólizas vigentes</span>
+          <span id="badge-polizas-pl" class="text-emerald-300" title="Pólizas que entran estrictamente en el Estado de Resultados del periodo">0 pólizas en P&amp;L</span>
+          <span class="text-slate-600">|</span>
+          <span id="badge-polizas-count" class="text-indigo-300" title="Total de pólizas acumuladas hasta la fecha de corte del Balance General">0 pólizas al corte</span>
         </div>
       </div>
     </section>
@@ -235,7 +265,7 @@
             <i class="ph-bold ph-chart-bar text-indigo-400 no-print"></i>
             <span>Estado de Resultados Integral</span>
           </h3>
-          <p id="subtitle-pl" class="text-xs font-mono text-slate-400 mt-0.5">Flujo operativo del periodo seleccionado &bull; Haz clic en cualquier cuenta para auditar pólizas</p>
+          <p id="subtitle-pl" class="text-xs font-mono text-slate-400 mt-0.5">Flujo operativo estricto del periodo seleccionado &bull; Haz clic en cualquier cuenta para auditar pólizas</p>
         </div>
         <span class="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-mono text-[11px]">NIF B-3</span>
       </div>
@@ -260,7 +290,7 @@
             <i class="ph-bold ph-scales text-amber-400 no-print"></i>
             <span>Balance General (Estado de Situación Financiera)</span>
           </h3>
-          <p id="subtitle-bg" class="text-xs font-mono text-slate-400 mt-0.5">Saldos acumulados al corte seleccionado &bull; Incluye utilidad/pérdida histórica del ejercicio</p>
+          <p id="subtitle-bg" class="text-xs font-mono text-slate-400 mt-0.5">Saldos acumulados al corte seleccionado &bull; Excluye estrictamente meses posteriores</p>
         </div>
         <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono text-[11px]">NIF B-6</span>
       </div>
@@ -414,12 +444,18 @@
       }
     };
 
+    const MESES_ES = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+
     const urlParams = new URLSearchParams(window.location.search);
     let activeMode = urlParams.get("empresa") || localStorage.getItem("active_company_id") || "cesar_gonzalez";
     let currentUser = null;
     let canConsolidate = false;
     let allowedCompanyIds = [];
     let allPolizasVigentes = [];
+    let polizasSinFechaValida = 0;
     let currentReportTab = "AMBOS";
     let lastReportSnapshot = null;
     let polizasHuerfanasDetectadas = [];
@@ -432,12 +468,63 @@
       return neg ? `-$${absStr}` : `$${absStr}`;
     };
 
-    // Formateador de fecha estrictamente local (evita desfase de 1 día por zona horaria UTC)
+    // Formateador de fecha estrictamente local (evita desfase por zona horaria UTC)
     function formatLocalDate(dateObj) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, "0");
       const d = String(dateObj.getDate()).padStart(2, "0");
       return `${y}-${m}-${d}`;
+    }
+
+    // =========================================================================
+    // NORMALIZADOR ESTRICTO DE FECHAS (BLINDAJE CONTRA TIMESTAMPS / FORMATOS)
+    // =========================================================================
+    function normalizarFechaISO(rawFecha, createdAtFallback = null) {
+      if (typeof rawFecha === "string") {
+        const clean = rawFecha.trim();
+        // Caso estándar YYYY-MM-DD o ISO YYYY-MM-DDTHH:mm:ss...
+        const matchISO = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (matchISO) {
+          const y = matchISO[1];
+          const m = matchISO[2].padStart(2, "0");
+          const d = matchISO[3].padStart(2, "0");
+          return `${y}-${m}-${d}`;
+        }
+        // Caso DD/MM/YYYY o DD-MM-YYYY
+        const matchDMY = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+        if (matchDMY) {
+          const d = matchDMY[1].padStart(2, "0");
+          const m = matchDMY[2].padStart(2, "0");
+          const y = matchDMY[3];
+          return `${y}-${m}-${d}`;
+        }
+      }
+      // Si viene como objeto Firestore Timestamp o Date
+      if (rawFecha && typeof rawFecha.toDate === "function") {
+        return formatLocalDate(rawFecha.toDate());
+      }
+      if (rawFecha instanceof Date && !isNaN(rawFecha.getTime())) {
+        return formatLocalDate(rawFecha);
+      }
+      // Respaldo con created_at si existiera
+      if (createdAtFallback && typeof createdAtFallback.toDate === "function") {
+        return formatLocalDate(createdAtFallback.toDate());
+      }
+      return "";
+    }
+
+    function obtenerRangoMesExacto(ymStr) {
+      const match = (ymStr || "").match(/^(\d{4})-(\d{2})$/);
+      if (!match) return null;
+      const year = parseInt(match[1], 10);
+      const monthIndex = parseInt(match[2], 10) - 1;
+      const firstDay = new Date(year, monthIndex, 1);
+      const lastDay = new Date(year, monthIndex + 1, 0);
+      return {
+        inicio: formatLocalDate(firstDay),
+        fin: formatLocalDate(lastDay),
+        etiqueta: `${MESES_ES[monthIndex]} ${year}`
+      };
     }
 
     onAuthStateChanged(auth, async (user) => {
@@ -470,9 +557,15 @@
           activeMode = allowedCompanyIds[0] || "cesar_gonzalez";
         }
 
+        // Inicializar el selector de mes exacto al mes calendario vigente
+        const hoy = new Date();
+        const ymActual = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}`;
+        document.getElementById("filter-mes-exacto").value = ymActual;
+
         renderModeButtons();
         actualizarHeader();
-        aplicarAtajoPeriodo("HISTORICO", false);
+        // Arrancar por defecto en Mes Específico (Estricto) para evitar mezclar meses
+        aplicarAtajoPeriodo("MES_ESPECIFICO", false);
         iniciarStreamLibroMayor();
 
         shield.classList.add("opacity-0", "pointer-events-none");
@@ -535,16 +628,30 @@
       document.getElementById("btn-back-portal").href = `portal_catalogo.html?empresa=${encodeURIComponent(backEmpresa)}`;
     }
 
-    // Stream en tiempo real sobre accounting_ledger
+    // Stream en tiempo real sobre accounting_ledger con normalización estricta de fechas
     function iniciarStreamLibroMayor() {
       const q = query(collection(db, "accounting_ledger"), where("estatus", "==", "VIGENTE"));
       onSnapshot(q, (snap) => {
         const lista = [];
+        let invalidDates = 0;
+
         snap.forEach((docSnap) => {
-          lista.push({ id: docSnap.id, ...docSnap.data() });
+          const data = docSnap.data();
+          const fechaNormalizada = normalizarFechaISO(data.fecha, data.created_at);
+          if (!fechaNormalizada) {
+            invalidDates++;
+          }
+          lista.push({
+            id: docSnap.id,
+            ...data,
+            fecha_raw: data.fecha || "",
+            fecha: fechaNormalizada
+          });
         });
+
         lista.sort((a, b) => (a.fecha || "").localeCompare(b.fecha || ""));
         allPolizasVigentes = lista;
+        polizasSinFechaValida = invalidDates;
         recalcularYRenderizar();
       }, (err) => {
         console.error("Error leyendo accounting_ledger:", err);
@@ -553,35 +660,87 @@
       });
     }
 
+    // =========================================================================
+    // CONTROL ESTRICTO DE PERIODOS Y MESES (SIN MEZCLAS)
+    // =========================================================================
     window.aplicarAtajoPeriodo = (preset, triggerRender = true) => {
       const hoy = new Date();
       const yyyy = hoy.getFullYear();
       const mm = String(hoy.getMonth() + 1).padStart(2, "0");
-      const hoyStr = formatLocalDate(hoy);
+      const ymActual = `${yyyy}-${mm}`;
 
       const inpInicio = document.getElementById("filter-fecha-inicio");
       const inpCorte = document.getElementById("filter-fecha-corte");
+      const inpMes = document.getElementById("filter-mes-exacto");
+      const controlMes = document.getElementById("control-mes-exacto");
 
-      if (preset === "MES_ACTUAL") {
-        inpInicio.value = `${yyyy}-${mm}-01`;
-        inpCorte.value = hoyStr;
+      if (preset === "MES_ESPECIFICO") {
+        controlMes.classList.remove("opacity-50");
+        if (!inpMes.value) inpMes.value = ymActual;
+        const rango = obtenerRangoMesExacto(inpMes.value);
+        if (rango) {
+          inpInicio.value = rango.inicio;
+          inpCorte.value = rango.fin;
+        }
+      } else if (preset === "MES_ACTUAL") {
+        inpMes.value = ymActual;
+        const rango = obtenerRangoMesExacto(ymActual);
+        inpInicio.value = rango.inicio;
+        inpCorte.value = rango.fin;
       } else if (preset === "MES_ANTERIOR") {
-        const prevFirst = new Date(yyyy, hoy.getMonth() - 1, 1);
-        const prevLast = new Date(yyyy, hoy.getMonth(), 0);
-        inpInicio.value = formatLocalDate(prevFirst);
-        inpCorte.value = formatLocalDate(prevLast);
+        const prevDate = new Date(yyyy, hoy.getMonth() - 1, 1);
+        const ymPrev = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
+        inpMes.value = ymPrev;
+        const rango = obtenerRangoMesExacto(ymPrev);
+        inpInicio.value = rango.inicio;
+        inpCorte.value = rango.fin;
       } else if (preset === "YTD") {
         inpInicio.value = `${yyyy}-01-01`;
-        inpCorte.value = hoyStr;
+        inpCorte.value = formatLocalDate(hoy);
       } else if (preset === "HISTORICO") {
         inpInicio.value = "";
-        inpCorte.value = hoyStr;
+        inpCorte.value = formatLocalDate(hoy);
       }
 
       if (triggerRender) recalcularYRenderizar();
     };
 
+    window.onMonthPickerChange = () => {
+      const inpMes = document.getElementById("filter-mes-exacto");
+      const rango = obtenerRangoMesExacto(inpMes.value);
+      if (!rango) return;
+
+      document.getElementById("select-preset-periodo").value = "MES_ESPECIFICO";
+      document.getElementById("filter-fecha-inicio").value = rango.inicio;
+      document.getElementById("filter-fecha-corte").value = rango.fin;
+      recalcularYRenderizar();
+    };
+
+    window.navegarMes = (delta) => {
+      const inpMes = document.getElementById("filter-mes-exacto");
+      const baseVal = inpMes.value || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
+      const [yStr, mStr] = baseVal.split("-");
+      const nuevaFecha = new Date(parseInt(yStr, 10), parseInt(mStr, 10) - 1 + delta, 1);
+      const nuevoYM = `${nuevaFecha.getFullYear()}-${String(nuevaFecha.getMonth() + 1).padStart(2, "0")}`;
+      inpMes.value = nuevoYM;
+      onMonthPickerChange();
+    };
+
     window.onManualDateChange = () => {
+      const ini = document.getElementById("filter-fecha-inicio").value;
+      const fin = document.getElementById("filter-fecha-corte").value;
+
+      // Detectar si el rango escrito a mano corresponde exactamente a un mes completo
+      if (ini && fin && ini.slice(0, 7) === fin.slice(0, 7)) {
+        const rango = obtenerRangoMesExacto(ini.slice(0, 7));
+        if (rango && rango.inicio === ini && rango.fin === fin) {
+          document.getElementById("filter-mes-exacto").value = ini.slice(0, 7);
+          document.getElementById("select-preset-periodo").value = "MES_ESPECIFICO";
+          recalcularYRenderizar();
+          return;
+        }
+      }
+
       document.getElementById("select-preset-periodo").value = "PERSONALIZADO";
       recalcularYRenderizar();
     };
@@ -601,7 +760,9 @@
       document.getElementById("section-balance-general").classList.toggle("hidden", tab === "PL");
     };
 
-    // Motor matemático local con detección de cuentas no catalogadas
+    // =========================================================================
+    // MOTOR CONTABLE ESTRICTO (FILTRADO DETERMINÍSTICO POR FECHA NORMALIZADA)
+    // =========================================================================
     function calcularModeloContable(targetCompanyId, fechaInicio, fechaCorte) {
       const saldosBalance = {};
       const saldosResultados = {};
@@ -612,15 +773,31 @@
         saldosResultados[cod] = { ...CATALOGO_CUENTAS[cod], debe: 0, haber: 0, saldo: 0 };
       });
 
-      let polizasContadas = 0;
+      let polizasAlCorte = 0;
+      let polizasEnPeriodoPL = 0;
+
+      const inicioStr = (fechaInicio || "").trim();
+      const corteStr = (fechaCorte || "").trim();
 
       allPolizasVigentes.forEach((poliza) => {
         if (targetCompanyId !== "CONSOLIDADO" && poliza.company_id !== targetCompanyId) return;
         if (targetCompanyId === "CONSOLIDADO" && !allowedCompanyIds.includes(poliza.company_id)) return;
-        if (fechaCorte && poliza.fecha > fechaCorte) return;
 
-        polizasContadas++;
-        const enPeriodoPL = (!fechaInicio || poliza.fecha >= fechaInicio) && (!fechaCorte || poliza.fecha <= fechaCorte);
+        const fPol = poliza.fecha;
+        // Excluir estrictamente pólizas sin fecha válida o posteriores a la fecha de corte
+        if (!fPol) return;
+        if (corteStr && fPol > corteStr) return;
+
+        polizasAlCorte++;
+
+        // Validación estricta de pertenencia al periodo del Estado de Resultados (P&L)
+        const cumpleInicio = !inicioStr || fPol >= inicioStr;
+        const cumpleCorte = !corteStr || fPol <= corteStr;
+        const enPeriodoPL = cumpleInicio && cumpleCorte;
+
+        if (enPeriodoPL) {
+          polizasEnPeriodoPL++;
+        }
 
         (poliza.movimientos || []).forEach((mov) => {
           if (!saldosBalance[mov.cuenta]) {
@@ -659,7 +836,7 @@
       Object.values(saldosBalance).forEach((c) => { c.saldo = calcNeto(c); });
       Object.values(saldosResultados).forEach((c) => { c.saldo = calcNeto(c); });
 
-      // Estado de Resultados
+      // Estado de Resultados (Estricto del rango inicioStr .. corteStr)
       const ingresos = Object.values(saldosResultados).filter((c) => c.tipo === "INGRESO");
       const costos = Object.values(saldosResultados).filter((c) => c.tipo === "COSTO");
       const gastos = Object.values(saldosResultados).filter((c) => c.tipo === "GASTO");
@@ -670,7 +847,7 @@
       const totalGastos = r2(gastos.reduce((a, c) => a + c.saldo, 0));
       const utilidadNeta = r2(utilidadBruta - totalGastos);
 
-      // Balance General
+      // Balance General (Posición acumulada exacta hasta corteStr)
       const activoCirculante = Object.values(saldosBalance).filter((c) => c.tipo === "ACTIVO" && c.subtipo === "CIRCULANTE");
       const activoNoCirculante = Object.values(saldosBalance).filter((c) => c.tipo === "ACTIVO" && c.subtipo === "NO_CIRCULANTE");
 
@@ -696,7 +873,8 @@
       const diferenciaCuadre = r2(totalActivo - totalPasivoMasCapital);
 
       return {
-        polizasContadas,
+        polizasContadas: polizasAlCorte,
+        polizasEnPeriodoPL,
         cuentasNoCatalogadas: Array.from(cuentasNoCatalogadas),
         saldosBalance,
         saldosResultados,
@@ -723,15 +901,17 @@
       const fechaInicio = document.getElementById("filter-fecha-inicio").value;
       const fechaCorte = document.getElementById("filter-fecha-corte").value;
       const ocultarCeros = document.getElementById("toggle-ocultar-ceros").checked;
+      const preset = document.getElementById("select-preset-periodo").value;
 
       const warnBanner = document.getElementById("integrity-warning-banner");
       const warnText = document.getElementById("integrity-warning-text");
+      const alertas = [];
 
       if (fechaInicio && fechaCorte && fechaInicio > fechaCorte) {
-        warnText.innerText = `Rango de fechas inválido: La fecha inicial (${fechaInicio}) es posterior a la fecha de corte (${fechaCorte}).`;
-        warnBanner.classList.remove("hidden");
-      } else {
-        warnBanner.classList.add("hidden");
+        alertas.push(`Rango de fechas inválido: La fecha inicial (${fechaInicio}) es posterior a la fecha de corte (${fechaCorte}).`);
+      }
+      if (polizasSinFechaValida > 0) {
+        alertas.push(`Atención: Existen ${polizasSinFechaValida} póliza(s) en la base de datos sin formato de fecha válido que fueron excluidas por seguridad.`);
       }
 
       const modeloPrincipal = calcularModeloContable(activeMode, fechaInicio, fechaCorte);
@@ -739,8 +919,14 @@
       const modeloHR = activeMode === "CONSOLIDADO" ? calcularModeloContable("hr_employment", fechaInicio, fechaCorte) : null;
 
       if (modeloPrincipal.cuentasNoCatalogadas.length > 0) {
-        warnText.innerText = `Integridad: Se detectaron cuentas fuera de catálogo (${modeloPrincipal.cuentasNoCatalogadas.join(", ")}) incluidas temporalmente en Activo Circulante.`;
+        alertas.push(`Se detectaron cuentas fuera de catálogo (${modeloPrincipal.cuentasNoCatalogadas.join(", ")}) incluidas temporalmente en Activo Circulante.`);
+      }
+
+      if (alertas.length > 0) {
+        warnText.innerText = alertas.join(" | ");
         warnBanner.classList.remove("hidden");
+      } else {
+        warnBanner.classList.add("hidden");
       }
 
       lastReportSnapshot = {
@@ -752,12 +938,32 @@
         hr: modeloHR
       };
 
-      const rangoTexto = fechaInicio
-        ? `Del ${fechaInicio} al ${fechaCorte || "Hoy"}`
-        : `Acumulado histórico al ${fechaCorte || "Hoy"}`;
-      document.getElementById("print-period-label").innerText = `Periodo P&L: ${rangoTexto} | Corte Balance: ${fechaCorte || "Hoy"}`;
+      // Etiquetas claras del periodo auditado
+      let etiquetaPeriodo = "";
+      if (preset === "MES_ESPECIFICO" || preset === "MES_ACTUAL" || preset === "MES_ANTERIOR") {
+        const infoMes = obtenerRangoMesExacto(document.getElementById("filter-mes-exacto").value);
+        etiquetaPeriodo = infoMes
+          ? `${infoMes.etiqueta.toUpperCase()} (${fechaInicio} al ${fechaCorte})`
+          : `Del ${fechaInicio} al ${fechaCorte}`;
+      } else if (fechaInicio) {
+        etiquetaPeriodo = `Del ${fechaInicio} al ${fechaCorte || "Hoy"}`;
+      } else {
+        etiquetaPeriodo = `Histórico Acumulado al ${fechaCorte || "Hoy"}`;
+      }
+
+      document.getElementById("banner-periodo-exacto").innerText = etiquetaPeriodo;
+      document.getElementById("banner-pl-rango").innerText = fechaInicio
+        ? `${fechaInicio} → ${fechaCorte || "Hoy"} (Solo este periodo)`
+        : `Acumulado hasta ${fechaCorte || "Hoy"}`;
+      document.getElementById("banner-bg-corte").innerText = `Al cierre ${fechaCorte || "Hoy"}`;
+
+      document.getElementById("subtitle-pl").innerText = `Resultados estrictos: ${etiquetaPeriodo} • Haz clic en cualquier cuenta para auditar pólizas`;
+      document.getElementById("subtitle-bg").innerText = `Saldos acumulados al corte ${fechaCorte || "Hoy"} • Excluye estrictamente meses posteriores`;
+
+      document.getElementById("print-period-label").innerText = `Periodo P&L: ${etiquetaPeriodo} | Corte Balance: ${fechaCorte || "Hoy"}`;
       document.getElementById("print-generated-at").innerText = `Emitido: ${new Date().toLocaleString("es-MX")}`;
-      document.getElementById("badge-polizas-count").innerText = `${modeloPrincipal.polizasContadas} pólizas vigentes`;
+      document.getElementById("badge-polizas-pl").innerText = `${modeloPrincipal.polizasEnPeriodoPL} pólizas en P&L`;
+      document.getElementById("badge-polizas-count").innerText = `${modeloPrincipal.polizasContadas} pólizas al corte`;
 
       // Actualizar KPIs
       const { pl, bg } = modeloPrincipal;
@@ -997,7 +1203,7 @@
                 ${principal.bg.cuentasCapital.map(c => renderCuentaRowBG(c.codigo)).join("")}
                 <tr onclick="abrirDrilldownCuenta('306.01', 'BG')" class="bg-slate-900/60 hover:bg-slate-800/60 cursor-pointer transition">
                   <td class="p-3 font-mono text-slate-400">306.01</td>
-                  <td class="p-3 text-indigo-200 font-medium">Utilidad / (Pérdida) Acumulada del Ejercicio</td>
+                  <td class="p-3 text-indigo-200 font-medium">Utilidad / (Pérdida) Acumulada al Corte</td>
                   <td class="p-3 text-right font-mono text-slate-200">${fmtMoney(cesar.bg.utilidadEjercicioBalance)}</td>
                   <td class="p-3 text-right font-mono text-slate-200">${fmtMoney(hr.bg.utilidadEjercicioBalance)}</td>
                   <td class="p-3 text-right font-mono font-semibold text-indigo-300">${fmtMoney(principal.bg.utilidadEjercicioBalance)}</td>
@@ -1077,7 +1283,7 @@
                 ${principal.bg.cuentasCapital.map(c => renderCuentaRowBG(c.codigo)).join("")}
                 <tr onclick="abrirDrilldownCuenta('306.01', 'BG')" class="bg-slate-900/50 hover:bg-slate-800/60 cursor-pointer transition">
                   <td class="p-3 font-mono text-slate-400 w-20">306.01</td>
-                  <td class="p-3 text-indigo-200 font-medium">Utilidad / (Pérdida) del Ejercicio</td>
+                  <td class="p-3 text-indigo-200 font-medium">Utilidad / (Pérdida) Acumulada al Corte</td>
                   <td class="p-3 text-right font-mono font-semibold text-indigo-300 whitespace-nowrap">${fmtMoney(principal.bg.utilidadEjercicioBalance)}</td>
                 </tr>
                 <tr class="bg-slate-950/60 font-bold text-indigo-300">
@@ -1102,11 +1308,11 @@
     window.abrirDrilldownCuenta = (codigoCuenta, origenReporte) => {
       const esResultadoEjercicio = codigoCuenta === "306.01";
       const infoCta = esResultadoEjercicio
-        ? { codigo: "306.01", nombre: "Utilidad / (Pérdida) Acumulada del Ejercicio", naturaleza: "ACREEDORA" }
+        ? { codigo: "306.01", nombre: "Utilidad / (Pérdida) Acumulada al Corte", naturaleza: "ACREEDORA" }
         : (CATALOGO_CUENTAS[codigoCuenta] || { codigo: codigoCuenta, nombre: `Cuenta ${codigoCuenta}`, naturaleza: "DEUDORA" });
 
-      const fechaInicio = document.getElementById("filter-fecha-inicio").value;
-      const fechaCorte = document.getElementById("filter-fecha-corte").value;
+      const fechaInicio = (document.getElementById("filter-fecha-inicio").value || "").trim();
+      const fechaCorte = (document.getElementById("filter-fecha-corte").value || "").trim();
 
       const movimientosFiltrados = [];
       let sumDebe = 0;
@@ -1115,6 +1321,7 @@
       allPolizasVigentes.forEach((pol) => {
         if (activeMode !== "CONSOLIDADO" && pol.company_id !== activeMode) return;
         if (activeMode === "CONSOLIDADO" && !allowedCompanyIds.includes(pol.company_id)) return;
+        if (!pol.fecha) return;
         if (fechaCorte && pol.fecha > fechaCorte) return;
 
         if (origenReporte === "PL" && fechaInicio && pol.fecha < fechaInicio) return;
@@ -1143,9 +1350,13 @@
         });
       });
 
+      const rangoAuditado = origenReporte === "PL" && fechaInicio
+        ? `${fechaInicio} al ${fechaCorte || "Hoy"}`
+        : `Acumulado al ${fechaCorte || "Hoy"}`;
+
       document.getElementById("drilldown-title").innerText = `${infoCta.codigo} • ${infoCta.nombre}`;
       document.getElementById("drilldown-subtitle").innerText =
-        `Modalidad: ${EMPRESAS[activeMode]?.short} | Naturaleza: ${infoCta.naturaleza} | ${movimientosFiltrados.length} asientos encontrados`;
+        `Modalidad: ${EMPRESAS[activeMode]?.short} | Rango: ${rangoAuditado} | ${movimientosFiltrados.length} asientos encontrados`;
 
       const tbody = document.getElementById("drilldown-tbody");
       if (movimientosFiltrados.length === 0) {
@@ -1212,7 +1423,6 @@
       polizasHuerfanasDetectadas = [];
 
       try {
-        // Colecciones operativas exactas de emco-accounting
         const coleccionesOperativas = [
           "accounts_receivable",
           "accounts_payable",
@@ -1239,7 +1449,6 @@
           })
         );
 
-        // Revisar pólizas vigentes con origen_doc_id (excluyendo APERTURA)
         const modulosAuditables = new Set([
           "CXC",
           "CXC_COMISION",
@@ -1273,7 +1482,7 @@
         btnAll.disabled = false;
         tbody.innerHTML = polizasHuerfanasDetectadas.map((p) => `
           <tr class="hover:bg-slate-800/40">
-            <td class="p-3 font-mono text-slate-400 whitespace-nowrap">${p.fecha}</td>
+            <td class="p-3 font-mono text-slate-400 whitespace-nowrap">${p.fecha || "--"}</td>
             <td class="p-3 font-mono text-[10px] text-slate-300 whitespace-nowrap">${EMPRESAS[p.company_id]?.short || p.company_id}</td>
             <td class="p-3 font-mono text-[10px] text-amber-300 whitespace-nowrap">${p.origen_modulo}</td>
             <td class="p-3 text-slate-200">${p.concepto || "--"}</td>
@@ -1331,7 +1540,7 @@
     // =========================================================================
     window.exportarEstadosExcel = () => {
       if (!lastReportSnapshot) return;
-      const { mode, principal, cesar, hr, fechaCorte } = lastReportSnapshot;
+      const { mode, principal, cesar, hr, fechaInicio, fechaCorte } = lastReportSnapshot;
       const esCons = mode === "CONSOLIDADO";
 
       // Hoja 1: Estado de Resultados
@@ -1339,6 +1548,7 @@
       const pushPL = (cod, nombre, vP, vC, vH) => {
         if (esCons) {
           rowsPL.push({
+            Periodo: fechaInicio ? `${fechaInicio} al ${fechaCorte}` : `Al ${fechaCorte}`,
             Cuenta: cod,
             Concepto: nombre,
             "Cesar Geovanni": r2(vC),
@@ -1347,6 +1557,7 @@
           });
         } else {
           rowsPL.push({
+            Periodo: fechaInicio ? `${fechaInicio} al ${fechaCorte}` : `Al ${fechaCorte}`,
             Cuenta: cod,
             Concepto: nombre,
             "Importe MXN": r2(vP)
@@ -1370,6 +1581,7 @@
         const factor = cod === "171.01" ? -1 : 1;
         if (esCons) {
           rowsBG.push({
+            Corte: fechaCorte || "",
             Clasificacion: clasif,
             Cuenta: cod,
             Concepto: nombre,
@@ -1379,6 +1591,7 @@
           });
         } else {
           rowsBG.push({
+            Corte: fechaCorte || "",
             Clasificacion: clasif,
             Cuenta: cod,
             Concepto: nombre,
@@ -1395,13 +1608,14 @@
       pushBG("TOTAL", "", "TOTAL PASIVO", principal.bg.totalPasivo, cesar?.bg.totalPasivo, hr?.bg.totalPasivo);
 
       principal.bg.cuentasCapital.forEach(c => pushBG("CAPITAL CONTABLE", c.codigo, c.nombre, c.saldo, cesar?.saldosBalance[c.codigo]?.saldo, hr?.saldosBalance[c.codigo]?.saldo));
-      pushBG("CAPITAL CONTABLE", "306.01", "Utilidad / (Perdida) del Ejercicio", principal.bg.utilidadEjercicioBalance, cesar?.bg.utilidadEjercicioBalance, hr?.bg.utilidadEjercicioBalance);
+      pushBG("CAPITAL CONTABLE", "306.01", "Utilidad / (Perdida) Acumulada al Corte", principal.bg.utilidadEjercicioBalance, cesar?.bg.utilidadEjercicioBalance, hr?.bg.utilidadEjercicioBalance);
       pushBG("TOTAL", "", "TOTAL PASIVO + CAPITAL", principal.bg.totalPasivoMasCapital, cesar?.bg.totalPasivoMasCapital, hr?.bg.totalPasivoMasCapital);
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsPL), "Estado_Resultados");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsBG), "Balance_General");
-      XLSX.writeFile(wb, `Estados_Financieros_${mode}_${fechaCorte || "corte"}.xlsx`);
+      const sufijoPeriodo = fechaInicio ? `${fechaInicio}_a_${fechaCorte}` : `corte_${fechaCorte || "actual"}`;
+      XLSX.writeFile(wb, `Estados_Financieros_${mode}_${sufijoPeriodo}.xlsx`);
     };
   </script>
 </body>

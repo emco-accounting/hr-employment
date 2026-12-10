@@ -103,9 +103,14 @@
         <h2 class="text-xl font-bold text-white tracking-tight">Nómina Oficial y Contabilización</h2>
         <span class="text-xs text-slate-400 font-mono">Provisión contable (601.07 / 501.01 vs 201.03 / 213.01) y dispersión bancaria/caja (102.01 / 101.01)</span>
       </div>
-      <a href="prenominas.html" id="btn-ir-prenomina" class="bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2">
-        <i class="ph-bold ph-calculator"></i> Gestionar Pre-Nóminas
-      </a>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button onclick="abrirModalImportarERP()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-lg shadow-amber-500/10">
+          <i class="ph-bold ph-arrows-merge text-base"></i> Importar Comisiones ERP (M5.2)
+        </button>
+        <a href="prenominas.html" id="btn-ir-prenomina" class="bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2">
+          <i class="ph-bold ph-calculator"></i> Gestionar Pre-Nóminas
+        </a>
+      </div>
     </header>
 
     <div class="p-8 space-y-8">
@@ -273,15 +278,93 @@
     </div>
   </div>
 
+  <!-- MODAL 3: PUENTE ERP RECLUTAMIENTO (bolsa-de-trabajo-a52e4 -> emco-accounting) -->
+  <div id="modal-erp-bridge" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-amber-500/40 overflow-hidden">
+      <div class="p-5 border-b border-slate-800 flex justify-between items-center bg-slate-950/60">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+            <i class="ph-bold ph-arrows-merge text-lg"></i>
+          </div>
+          <div>
+            <h4 class="text-base font-bold text-white">Sincronizar Pre-Nómina del ERP de Reclutamiento (M5.2)</h4>
+            <p class="text-[11px] font-mono text-slate-400">Origen: bolsa-de-trabajo-a52e4 (Día 0 Contratado, ≥3 días) &rarr; Destino: <span id="erp-destino-empresa" class="text-emerald-400 font-bold">--</span></p>
+          </div>
+        </div>
+        <button onclick="cerrarModalImportarERP()" class="text-slate-400 hover:text-white text-2xl font-bold">&times;</button>
+      </div>
+
+      <!-- FILTROS DE CORTE ERP -->
+      <div class="p-4 bg-slate-950/40 border-b border-slate-800 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
+        <div>
+          <label class="block font-mono text-[10px] uppercase text-slate-400 mb-1">Contratados Desde</label>
+          <input type="date" id="erp-filtro-inicio" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-mono text-[10px] uppercase text-slate-400 mb-1">Contratados Hasta</label>
+          <input type="date" id="erp-filtro-fin" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono">
+        </div>
+        <div>
+          <label class="block font-mono text-[10px] uppercase text-slate-400 mb-1">Etiqueta del Lote Contable</label>
+          <input type="text" id="erp-periodo-label" placeholder="Ej. Comisiones ERP Sem 50" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-cyan-300 font-mono">
+        </div>
+        <button type="button" onclick="consultarPrenominaERP()" id="btn-consultar-erp" class="py-2 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl font-mono transition flex items-center justify-center gap-1.5">
+          <i class="ph-bold ph-magnifying-glass"></i> Consultar ERP
+        </button>
+      </div>
+
+      <!-- TABLA DE PREVISUALIZACIÓN AGRUPADA POR ASESOR -->
+      <div class="p-5 overflow-y-auto flex-1 space-y-4">
+        <div id="erp-status-msg" class="text-xs font-mono text-slate-400 text-center py-6">
+          Presiona "Consultar ERP" para leer las comisiones liberadas (≥3 días) pendientes de contabilizar.
+        </div>
+
+        <div id="erp-tabla-wrapper" class="hidden border border-slate-800 rounded-xl overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-950 text-slate-400 font-mono uppercase border-b border-slate-800">
+                <th class="py-2.5 px-3 w-8 text-center">
+                  <input type="checkbox" id="erp-check-all" checked onchange="toggleTodosAsesoresERP(this.checked)">
+                </th>
+                <th class="py-2.5 px-3">Asesor / Reclutador</th>
+                <th class="py-2.5 px-3">Banco / CLABE</th>
+                <th class="py-2.5 px-3 text-center">Candidatos (≥3d)</th>
+                <th class="py-2.5 px-3 text-right">Comisión Total</th>
+              </tr>
+            </thead>
+            <tbody id="erp-tbody-preview" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- FOOTER MODAL ERP -->
+      <div class="p-4 border-t border-slate-800 bg-slate-950/80 flex flex-wrap justify-between items-center gap-3">
+        <div class="text-xs font-mono">
+          <span class="text-slate-400">Total a Importar (Cuenta 501.01): </span>
+          <strong id="erp-total-importar" class="text-emerald-400 text-base">$0.00</strong>
+          <span id="erp-resumen-conteo" class="text-slate-500 ml-2">(0 asesores / 0 candidatos)</span>
+        </div>
+        <div class="flex gap-2.5">
+          <button type="button" onclick="cerrarModalImportarERP()" class="px-4 py-2 border border-slate-700 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800">Cerrar</button>
+          <button type="button" onclick="confirmarImportacionERP()" id="btn-confirmar-erp" disabled class="px-5 py-2 bg-emerald-600 disabled:opacity-40 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/20 transition">
+            Crear Pre-Nómina Aprobada en ContaCore
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, query, where, orderBy,
+      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, query, where, orderBy,
       onSnapshot, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
     import { polizaProvisionNomina, polizaPagoNomina, anularPolizasPorOrigen } from "./contabilidad_core.js";
 
+    // 1. INSTANCIA PRINCIPAL: EMCO ACCOUNTING (Cloud Firestore)
     const firebaseConfig = {
       apiKey: "AIzaSyDg3sOINhPnnBsNQVkIFweGA0dTHTqTGeM",
       authDomain: "contabilidad-general-hr-emco.firebaseapp.com",
@@ -296,8 +379,22 @@
     const auth = getAuth(app);
     const db = getFirestore(app, "emco-accounting");
 
+    // 2. INSTANCIA SECUNDARIA: ERP RECLUTAMIENTO (Realtime Database)
+    const erpFirebaseConfig = {
+      apiKey: "AIzaSyDxgP1YnycCEqkQ2vr3SPkwc9QMhtG8Zqw",
+      authDomain: "bolsa-de-trabajo-a52e4.firebaseapp.com",
+      databaseURL: "https://bolsa-de-trabajo-a52e4-default-rtdb.firebaseio.com",
+      projectId: "bolsa-de-trabajo-a52e4",
+      storageBucket: "bolsa-de-trabajo-a52e4.firebasestorage.app",
+      messagingSenderId: "592492733212",
+      appId: "1:592492733212:web:88e8ec243bd53608b6d0d9"
+    };
+
+    const erpApp = initializeApp(erpFirebaseConfig, "erp-reclutamiento");
+    const dbErp = getDatabase(erpApp);
+
     const urlParams = new URLSearchParams(window.location.search);
-    let activeCompanyId = urlParams.get("empresa") || localStorage.getItem("active_company_id") || "cesar_gonzalez";
+    let activeCompanyId = urlParams.get("empresa") || localStorage.getItem("active_company_id") || "hr_employment";
     localStorage.setItem("active_company_id", activeCompanyId);
 
     let currentUser = null;
@@ -306,6 +403,7 @@
     let nominasCache = [];
     let unsubAprobadas = null;
     let unsubNominas = null;
+    let lotesAgrupadosERP = []; // Almacena el cruce listo para importar
 
     const fmtMXN = (v) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(v || 0));
     const r2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
@@ -433,15 +531,17 @@
       }
 
       container.innerHTML = aprobadasCache.map((lote) => `
-        <div class="bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
+        <div class="bg-slate-900/90 border ${lote.origen_erp ? 'border-amber-500/40' : 'border-cyan-500/30'} rounded-2xl p-5 shadow-xl flex flex-col justify-between">
           <div class="space-y-2">
             <div class="flex justify-between items-center text-[11px] font-mono">
-              <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold">LISTA PARA PÓLIZA</span>
+              <span class="px-2 py-0.5 rounded ${lote.origen_erp ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'} border font-bold">
+                ${lote.origen_erp ? 'ERP RECLUTAMIENTO' : 'LISTA PARA PÓLIZA'}
+              </span>
               <span class="text-slate-400">${lote.fecha_pago}</span>
             </div>
             <h4 class="text-base font-bold text-white">${lote.periodo_label}</h4>
             <div class="text-xs font-mono text-slate-400 flex justify-between pt-2 border-t border-slate-800">
-              <span>${(lote.partidas || []).length} trabajadores</span>
+              <span>${(lote.partidas || []).length} ${lote.origen_erp ? 'asesores' : 'trabajadores'}</span>
               <strong class="text-emerald-400">${fmtMXN(lote.total_neto)}</strong>
             </div>
           </div>
@@ -451,6 +551,365 @@
         </div>
       `).join("");
     }
+
+    // =========================================================================
+    // PUENTE ERP DE RECLUTAMIENTO (M5.2 -> CONTACORE PRE-NÓMINA)
+    // =========================================================================
+    function limpiarUltra(str) {
+      return (str || "").toLowerCase().trim()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function normalizarEstatusERP(str) {
+      if (!str) return "Postulado";
+      const s = str.toString().trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (s.includes("terminado") || s.includes("facturad")) return "Proceso Terminado";
+      if (s.includes("trabajando") || s.includes("activo")) return "Trabajando";
+      if (s.includes("contratad")) return "Contratado";
+      return "Otro";
+    }
+
+    function normalizarFechaIsoERP(valorFecha) {
+      if (!valorFecha) return "";
+      const str = valorFecha.toString().trim();
+      const matchIso = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (matchIso) return `${matchIso[1]}-${matchIso[2].padStart(2, "0")}-${matchIso[3].padStart(2, "0")}`;
+      const matchLatam = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (matchLatam) return `${matchLatam[3]}-${matchLatam[2].padStart(2, "0")}-${matchLatam[1].padStart(2, "0")}`;
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+      return "";
+    }
+
+    function obtenerFechaBaseContratacionERP(p) {
+      if (!p) return "";
+      const fDirecta = normalizarFechaIsoERP(p.fechaContratacion || p.fechaIngreso);
+      if (fDirecta) return fDirecta;
+      if (p.historialFechasEstatus && typeof p.historialFechasEstatus === "object") {
+        const fHist = normalizarFechaIsoERP(p.historialFechasEstatus.contratado || p.historialFechasEstatus["Contratado"]);
+        if (fHist) return fHist;
+      }
+      return normalizarFechaIsoERP(p.fechaTrabajando || p.historialFechasEstatus?.trabajando || p.historialFechasEstatus?.["Trabajando"] || "");
+    }
+
+    function calcularDiasDesdeContratacionERP(fechaIso) {
+      if (!fechaIso) return null;
+      const fechaBase = new Date(`${fechaIso}T00:00:00`);
+      if (isNaN(fechaBase)) return null;
+      const hoy = new Date();
+      const hoyMedia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      return Math.max(0, Math.floor((hoyMedia - fechaBase) / (1000 * 60 * 60 * 24)));
+    }
+
+    function resolverComisionCandidatoERP(p, catalogoUsuarios, catalogoEmpresas, catalogoTarifas) {
+      const tieneAjusteManual = p.ajusteFinancieroManual === true;
+      const bonoExtra = parseFloat(p.bonoExtraComision) || 0;
+
+      if (tieneAjusteManual && p.comisionBaseSnapshot !== undefined && p.comisionBaseSnapshot !== null) {
+        return r2((parseFloat(p.comisionBaseSnapshot) || 0) + bonoExtra);
+      }
+
+      const recId = p.reclutadorId || p.agenteId || "";
+      const recData = catalogoUsuarios[recId] || {};
+
+      if (recData && recData.comisionValor !== undefined && Number(recData.comisionValor) > 0) {
+        const tipo = recData.comisionTipo || "fijo";
+        const val = parseFloat(recData.comisionValor) || 0;
+        if (tipo === "porcentaje") {
+          let tarifaCliente = parseFloat(p.tarifaFacturable) || 0;
+          if (tarifaCliente <= 0) {
+            const empUltra = limpiarUltra(p.empresaId || p.empresa || "");
+            const vacUltra = limpiarUltra(p.puestoId || p.vacanteId || p.nombreVacante || p.vacante || "");
+            for (const [k, nodoEmp] of Object.entries(catalogoTarifas)) {
+              if (limpiarUltra(k) === empUltra) {
+                for (const [vId, vObj] of Object.entries(nodoEmp?.vacantes || {})) {
+                  if (limpiarUltra(vId) === vacUltra || limpiarUltra(vObj?.nombreVacante || "") === vacUltra) {
+                    tarifaCliente = parseFloat(vObj?.tarifaCliente) || 0;
+                    break;
+                  }
+                }
+                break;
+              }
+            }
+          }
+          return r2(((tarifaCliente * val) / 100) + bonoExtra);
+        }
+        return r2(val + bonoExtra);
+      }
+
+      if (p.comisionBaseSnapshot !== undefined && Number(p.comisionBaseSnapshot) > 0) {
+        return r2((parseFloat(p.comisionBaseSnapshot) || 0) + bonoExtra);
+      }
+      return 0;
+    }
+
+    window.abrirModalImportarERP = () => {
+      document.getElementById("erp-destino-empresa").innerText = activeCompanyId === "hr_employment"
+        ? "HR Employment"
+        : "Cesar Geovanni Gonzalez Contreras";
+      document.getElementById("erp-periodo-label").value = `Comisiones ERP (${fechaLocalHoy()})`;
+      document.getElementById("erp-tabla-wrapper").classList.add("hidden");
+      document.getElementById("erp-status-msg").classList.remove("hidden");
+      document.getElementById("erp-status-msg").innerText = 'Presiona "Consultar ERP" para leer las comisiones liberadas (≥3 días) pendientes de contabilizar.';
+      document.getElementById("btn-confirmar-erp").disabled = true;
+      document.getElementById("erp-total-importar").innerText = "$0.00";
+      document.getElementById("erp-resumen-conteo").innerText = "(0 asesores / 0 candidatos)";
+      lotesAgrupadosERP = [];
+      document.getElementById("modal-erp-bridge").classList.remove("hidden");
+    };
+
+    window.cerrarModalImportarERP = () => {
+      document.getElementById("modal-erp-bridge").classList.add("hidden");
+    };
+
+    window.consultarPrenominaERP = async () => {
+      const btn = document.getElementById("btn-consultar-erp");
+      const statusEl = document.getElementById("erp-status-msg");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> Leyendo ERP...`;
+      statusEl.classList.remove("hidden");
+      statusEl.innerText = "Consultando Realtime Database (bolsa-de-trabajo-a52e4) y verificando duplicados en ContaCore...";
+      document.getElementById("erp-tabla-wrapper").classList.add("hidden");
+
+      try {
+        // 1. Obtener IDs de postulantes ya importados previamente en ContaCore para garantizar idempotencia
+        const idsYaImportados = new Set();
+        const prevPreSnap = await getDocs(collection(db, "pre_nominas"));
+        prevPreSnap.forEach((docSnap) => {
+          const d = docSnap.data();
+          if (Array.isArray(d.postulantes_ids)) {
+            d.postulantes_ids.forEach((id) => idsYaImportados.add(id));
+          }
+        });
+
+        // 2. Leer catálogo y postulantes desde el ERP
+        const [usersSnap, empSnap, tarifasSnap, postSnap] = await Promise.all([
+          get(ref(dbErp, "usuarios_reclutadores")),
+          get(ref(dbErp, "empresas")),
+          get(ref(dbErp, "tarifas_vacantes")),
+          get(ref(dbErp, "postulantes"))
+        ]);
+
+        const catalogoUsuarios = usersSnap.val() || {};
+        const catalogoEmpresas = empSnap.val() || {};
+        const catalogoTarifas = tarifasSnap.val() || {};
+        let postulantes = postSnap.val();
+        if (!postulantes) {
+          const agSnap = await get(ref(dbErp, "modulo_3_agenda"));
+          postulantes = agSnap.val() || {};
+        }
+
+        const fInicio = document.getElementById("erp-filtro-inicio").value;
+        const fFin = document.getElementById("erp-filtro-fin").value;
+        const estatusValidos = ["Contratado", "Trabajando", "Proceso Terminado"];
+
+        const mapaAsesores = new Map();
+
+        Object.entries(postulantes).forEach(([postId, p]) => {
+          if (!p) return;
+          if (p.comisionLiquidada === true) return;
+          if (idsYaImportados.has(postId)) return;
+
+          const est = normalizarEstatusERP(p.estatus || p.status);
+          if (!estatusValidos.includes(est)) return;
+
+          const fechaContratado = obtenerFechaBaseContratacionERP(p);
+          if (!fechaContratado) return;
+          if (fInicio && fechaContratado < fInicio) return;
+          if (fFin && fechaContratado > fFin) return;
+
+          const dias = calcularDiasDesdeContratacionERP(fechaContratado);
+          if (dias === null || dias < 3) return;
+
+          const monto = resolverComisionCandidatoERP(p, catalogoUsuarios, catalogoEmpresas, catalogoTarifas);
+          if (monto <= 0) return;
+
+          const recId = p.reclutadorId || p.agenteId || "SIN_ASESOR";
+          const recData = catalogoUsuarios[recId] || {};
+          const recNombre = recData.nombre || p.reclutadorNombre || p.asesor || "Asesor Sin Asignar";
+
+          if (!mapaAsesores.has(recId)) {
+            mapaAsesores.set(recId, {
+              reclutador_uid: recId,
+              nombre_completo: recNombre,
+              curp: recData.curp || "",
+              rfc: recData.datosBancarios?.rfcStaff || recData.rfc || "",
+              banco: recData.datosBancarios?.banco || "Pendiente",
+              clabe: recData.datosBancarios?.clabeInterbancaria || "",
+              cuenta_gasto: "501.01", // Costo Directo Operativo
+              seleccionado: true,
+              candidatos: [],
+              total_percepciones: 0,
+              total_retenciones: 0,
+              neto_pagar: 0
+            });
+          }
+
+          const grupo = mapaAsesores.get(recId);
+          grupo.candidatos.push({
+            postulante_id: postId,
+            nombre: p.nombre || "Candidato",
+            curp: p.curp || "",
+            empresa: p.empresa || "",
+            fecha_contratado: fechaContratado,
+            dias_planta: dias,
+            monto
+          });
+          grupo.total_percepciones = r2(grupo.total_percepciones + monto);
+          grupo.neto_pagar = r2(grupo.neto_pagar + monto);
+        });
+
+        lotesAgrupadosERP = Array.from(mapaAsesores.values());
+
+        if (lotesAgrupadosERP.length === 0) {
+          statusEl.innerText = "No se encontraron comisiones liberadas (≥3 días) pendientes de importar en el rango seleccionado.";
+          actualizarResumenImportacionERP();
+          return;
+        }
+
+        statusEl.classList.add("hidden");
+        document.getElementById("erp-tabla-wrapper").classList.remove("hidden");
+        renderPreviewERP();
+        actualizarResumenImportacionERP();
+      } catch (err) {
+        console.error("Error leyendo ERP:", err);
+        statusEl.innerText = `Error al conectar con ERP (bolsa-de-trabajo-a52e4): ${err.message}. Verifica permisos de lectura en Realtime Database.`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="ph-bold ph-magnifying-glass"></i> Consultar ERP`;
+      }
+    };
+
+    function renderPreviewERP() {
+      const tbody = document.getElementById("erp-tbody-preview");
+      tbody.innerHTML = lotesAgrupadosERP.map((g, idx) => {
+        const clabeOk = g.clabe && g.clabe.length === 18;
+        const listaCands = g.candidatos.map((c) => `${c.nombre} (${c.dias_planta}d - ${fmtMXN(c.monto)})`).join(", ");
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2.5 px-3 text-center">
+              <input type="checkbox" ${g.seleccionado ? "checked" : ""} onchange="toggleAsesorERP(${idx}, this.checked)">
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-white">${g.nombre_completo}</div>
+              <div class="text-[10px] text-slate-400 truncate max-w-xs" title="${listaCands}">${listaCands}</div>
+            </td>
+            <td class="py-2.5 px-3 font-mono text-[11px]">
+              <span class="text-amber-300 font-bold">${g.banco}</span>
+              <div class="${clabeOk ? "text-emerald-400" : "text-rose-400"}">${g.clabe || "Sin CLABE"}</div>
+            </td>
+            <td class="py-2.5 px-3 text-center font-mono font-bold text-cyan-300">${g.candidatos.length}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">${fmtMXN(g.neto_pagar)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.toggleAsesorERP = (idx, checked) => {
+      if (lotesAgrupadosERP[idx]) {
+        lotesAgrupadosERP[idx].seleccionado = checked;
+        actualizarResumenImportacionERP();
+      }
+    };
+
+    window.toggleTodosAsesoresERP = (checked) => {
+      lotesAgrupadosERP.forEach((g) => { g.seleccionado = checked; });
+      renderPreviewERP();
+      actualizarResumenImportacionERP();
+    };
+
+    function actualizarResumenImportacionERP() {
+      const activos = lotesAgrupadosERP.filter((g) => g.seleccionado);
+      const totalMonto = r2(activos.reduce((acc, g) => acc + g.neto_pagar, 0));
+      const totalCands = activos.reduce((acc, g) => acc + g.candidatos.length, 0);
+
+      document.getElementById("erp-total-importar").innerText = fmtMXN(totalMonto);
+      document.getElementById("erp-resumen-conteo").innerText = `(${activos.length} asesores / ${totalCands} candidatos)`;
+      document.getElementById("btn-confirmar-erp").disabled = activos.length === 0 || totalMonto <= 0;
+    }
+
+    window.confirmarImportacionERP = async () => {
+      const activos = lotesAgrupadosERP.filter((g) => g.seleccionado && g.neto_pagar > 0);
+      if (activos.length === 0) return;
+
+      const btn = document.getElementById("btn-confirmar-erp");
+      btn.disabled = true;
+      btn.innerText = "Importando a ContaCore...";
+
+      try {
+        const periodoLabel = document.getElementById("erp-periodo-label").value.trim() || `Comisiones ERP (${fechaLocalHoy()})`;
+        const fechaHoy = fechaLocalHoy();
+        const totalPercepciones = r2(activos.reduce((acc, g) => acc + g.total_percepciones, 0));
+        const postulantesIds = [];
+        const partidasContables = [];
+
+        activos.forEach((g) => {
+          g.candidatos.forEach((c) => postulantesIds.push(c.postulante_id));
+          partidasContables.push({
+            reclutador_uid: g.reclutador_uid,
+            nombre_completo: g.nombre_completo,
+            curp: g.curp,
+            rfc: g.rfc,
+            banco: g.banco,
+            clabe: g.clabe,
+            cuenta_gasto: "501.01",
+            total_percepciones: g.total_percepciones,
+            total_retenciones: 0,
+            neto_pagar: g.neto_pagar,
+            detalle_candidatos_erp: g.candidatos
+          });
+        });
+
+        // 1. Crear lote en pre_nominas de emco-accounting como APROBADA
+        const preNominaRef = await addDoc(collection(db, "pre_nominas"), {
+          company_id: activeCompanyId,
+          periodo_label: periodoLabel,
+          periodicidad: "COMISIONES_ERP",
+          fecha_pago: fechaHoy,
+          estatus: "APROBADA",
+          origen_erp: true,
+          postulantes_ids: postulantesIds,
+          partidas: partidasContables,
+          total_percepciones: totalPercepciones,
+          total_retenciones: 0,
+          total_neto: totalPercepciones,
+          created_by: currentUser?.email || "SYSTEM",
+          created_at: serverTimestamp()
+        });
+
+        // 2. Intentar marcar en el ERP como liquidadas bajo el folio de ContaCore (si las reglas RTDB lo permiten)
+        const folioCorte = `CONTACORE-${preNominaRef.id.slice(0, 6).toUpperCase()}`;
+        const updatesERP = {};
+        postulantesIds.forEach((pid) => {
+          updatesERP[`postulantes/${pid}/comisionLiquidada`] = true;
+          updatesERP[`postulantes/${pid}/corteFolio`] = folioCorte;
+          updatesERP[`postulantes/${pid}/fechaLiquidacion`] = new Date().toISOString();
+          updatesERP[`postulantes/${pid}/liquidadoPor`] = `ContaCore (${currentUser?.email || "Admin"})`;
+        });
+        await update(ref(dbErp), updatesERP).catch((e) => {
+          console.warn("Aviso: No se pudo escribir bandera en RTDB (solo lectura), protegido por Firestore:", e.message);
+        });
+
+        await logAudit("IMPORTACION_PRENOMINA_ERP", {
+          prenomina_id: preNominaRef.id,
+          periodo_label: periodoLabel,
+          asesores: activos.length,
+          candidatos: postulantesIds.length,
+          total_neto: totalPercepciones
+        });
+
+        cerrarModalImportarERP();
+        alert(`Pre-Nómina importada exitosamente.\n\nYa aparece en la Sección 1 lista para emitir su Póliza de Provisión.`);
+      } catch (err) {
+        alert("Error al importar comisiones del ERP: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Crear Pre-Nómina Aprobada en ContaCore";
+      }
+    };
 
     // =========================================================================
     // PROVISIÓN CONTABLE DE NÓMINA
@@ -471,7 +930,7 @@
       });
 
       document.getElementById("prov-lote-id").value = lote.id;
-      document.getElementById("prov-periodo-sub").innerText = `${lote.periodo_label} (${(lote.partidas || []).length} trabajadores)`;
+      document.getElementById("prov-periodo-sub").innerText = `${lote.periodo_label} (${(lote.partidas || []).length} ${lote.origen_erp ? "asesores" : "trabajadores"})`;
       document.getElementById("prov-bruto-admin").innerText = fmtMXN(brutoAdmin);
       document.getElementById("prov-bruto-op").innerText = fmtMXN(brutoOp);
       document.getElementById("prov-retenciones").innerText = fmtMXN(lote.total_retenciones);
@@ -514,6 +973,8 @@
         const nominaRef = await addDoc(collection(db, "nominas"), {
           company_id: activeCompanyId,
           prenomina_id: lote.id,
+          origen_erp: Boolean(lote.origen_erp),
+          postulantes_ids: lote.postulantes_ids || [],
           periodo_label: lote.periodo_label,
           periodicidad: lote.periodicidad,
           fecha_pago: fecha,
@@ -591,7 +1052,7 @@
           <tr class="hover:bg-slate-800/40 transition">
             <td class="py-3 px-4 font-semibold text-white">
               <div>${n.periodo_label}</div>
-              <span class="text-[10px] font-mono text-slate-400">${(n.partidas || []).length} colaboradores</span>
+              <span class="text-[10px] font-mono text-slate-400">${(n.partidas || []).length} ${n.origen_erp ? "asesores ERP" : "colaboradores"}</span>
             </td>
             <td class="py-3 px-4 font-mono text-slate-300">${n.fecha_pago}</td>
             <td class="py-3 px-4 font-mono text-cyan-400">${n.poliza_provision_folio || "--"}</td>

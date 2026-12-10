@@ -182,7 +182,7 @@
 
     <!-- TABLA AUXILIAR DE CAJA CHICA -->
     <div class="bg-slate-900/80 rounded-2xl border border-slate-800 overflow-x-auto shadow-2xl">
-      <table class="w-full text-left text-sm text-slate-300 min-w-[940px]">
+      <table class="w-full text-left text-sm text-slate-300 min-w-[980px]">
         <thead class="bg-slate-950/70 text-slate-400 font-mono border-b border-slate-800 text-[11px] uppercase tracking-wider">
           <tr>
             <th class="p-4">Fecha</th>
@@ -192,7 +192,7 @@
             <th class="p-4 text-right">Entrada (+)</th>
             <th class="p-4 text-right">Salida (-) & Desglose</th>
             <th class="p-4 text-right">Saldo Acumulado</th>
-            <th class="p-4 text-center">Acuse</th>
+            <th class="p-4 text-center">Acciones</th>
           </tr>
         </thead>
         <tbody id="table-caja" class="divide-y divide-slate-800/60 font-sans text-xs">
@@ -337,7 +337,9 @@
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" onclick="navegarCola(-1)" id="btn-queue-prev" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-mono disabled:opacity-40">&larr; Ant.</button>
-            <button type="button" onclick="omitirItemCola()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-900/40 text-slate-400 hover:text-rose-300 text-[11px] font-mono">Omitir</button>
+            <button type="button" onclick="omitirItemCola()" class="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-[11px] font-mono flex items-center gap-1" title="Eliminar este documento equivocado de la cola">
+              <i class="ph-bold ph-trash"></i> Quitar
+            </button>
             <button type="button" onclick="navegarCola(1)" id="btn-queue-next" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-mono disabled:opacity-40">Sig. &rarr;</button>
           </div>
         </div>
@@ -346,14 +348,19 @@
         </div>
       </div>
 
-      <!-- TARJETA RESUMEN DE EXTRACCIÓN DETECTADA -->
+      <!-- TARJETA RESUMEN DE EXTRACCIÓN DETECTADA + BOTÓN ELIMINAR DOCUMENTO EQUIVOCADO -->
       <div id="extraction-summary-card" class="hidden bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3 space-y-1.5 text-[11px] font-mono">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-emerald-400 font-bold flex items-center gap-1.5">
             <i class="ph-bold ph-check-circle"></i>
             <span id="ext-engine-label">Datos Extraídos Correctamente</span>
           </span>
-          <span id="ext-filename-badge" class="text-slate-400 truncate max-w-[220px]">archivo.xml</span>
+          <div class="flex items-center gap-2">
+            <span id="ext-filename-badge" class="text-slate-400 truncate max-w-[200px]">archivo.xml</span>
+            <button type="button" onclick="descartarDocumentoCargado()" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-[10px] font-bold transition flex items-center gap-1" title="Eliminar este documento equivocado y limpiar campos">
+              <i class="ph-bold ph-trash"></i> Eliminar Doc
+            </button>
+          </div>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-slate-300">
           <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
@@ -570,11 +577,67 @@
     </div>
   </div>
 
+  <!-- MODAL 5: CONFIRMACIÓN DE ELIMINACIÓN DE DOCUMENTO / REGISTRO EQUIVOCADO -->
+  <div id="modal-eliminar-mov" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-500/40 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+            <i class="ph-bold ph-trash text-xl"></i>
+          </div>
+          <div>
+            <h4 class="text-base font-bold text-white">Eliminar Documento / Registro</h4>
+            <span class="text-[11px] font-mono text-rose-300">Reversión contable automática en Libro Diario</span>
+          </div>
+        </div>
+        <button type="button" onclick="toggleModal('modal-eliminar-mov', false)" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        ¿Confirmas que este comprobante o movimiento se subió por equivocación y deseas eliminarlo definitivamente?
+      </p>
+
+      <div id="delete-preview-box" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1.5 text-xs font-mono">
+        <div class="flex justify-between">
+          <span class="text-slate-500">Fecha:</span>
+          <span id="del-mov-fecha" class="text-slate-200">--</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Proveedor / Origen:</span>
+          <span id="del-mov-proveedor" class="text-slate-200 truncate max-w-[220px]">--</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Concepto:</span>
+          <span id="del-mov-concepto" class="text-slate-300 truncate max-w-[220px]">--</span>
+        </div>
+        <div class="flex justify-between border-t border-slate-800 pt-1.5">
+          <span class="text-slate-400 font-bold">Monto a Revertir:</span>
+          <span id="del-mov-monto" class="text-rose-400 font-bold">$0.00</span>
+        </div>
+      </div>
+
+      <div class="bg-amber-500/10 border border-amber-500/25 rounded-xl p-2.5 text-[11px] text-amber-200/90 flex items-start gap-2">
+        <i class="ph-bold ph-info text-amber-400 text-sm mt-0.5 shrink-0"></i>
+        <span>Se eliminará el registro de Caja Chica y su póliza contable asociada para mantener cuadrados tus saldos y estados financieros.</span>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+        <button type="button" onclick="toggleModal('modal-eliminar-mov', false)" class="px-4 py-2 border border-slate-700 rounded-xl text-slate-300 hover:bg-slate-800 text-xs font-semibold">
+          Cancelar
+        </button>
+        <button type="button" id="btn-confirmar-eliminar" onclick="ejecutarEliminacionMovimiento()" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-lg shadow-rose-600/20">
+          <i class="ph-bold ph-trash"></i>
+          <span>Sí, Eliminar Definitivamente</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { 
-      getFirestore, collection, addDoc, doc, getDoc, 
+      getFirestore, collection, addDoc, doc, getDoc, getDocs, deleteDoc,
       query, where, orderBy, onSnapshot, serverTimestamp 
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import {
@@ -623,6 +686,7 @@
     let movimientosCaja = [];
     let saldoActualCaja = 0;
     let unsubscribeStream = null;
+    let movimientoAEliminarId = null;
 
     // Estado de cola múltiple de archivos
     let batchQueue = [];
@@ -795,13 +859,80 @@
             <td class="p-4 text-right whitespace-nowrap">${desgloseHtml}</td>
             <td class="p-4 text-right font-mono text-white font-bold whitespace-nowrap">$${Number(m.saldo_resultante).toLocaleString("es-MX", { minimumFractionDigits: 2 })}</td>
             <td class="p-4 text-center whitespace-nowrap">
-              <button type="button" onclick="abrirAcusePorId('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600/20 text-slate-300 hover:text-amber-300 border border-slate-700 hover:border-amber-500/40 font-mono text-[11px] transition inline-flex items-center gap-1" title="Ver e imprimir Acuse Digital">
-                <i class="ph-bold ph-printer"></i> Acuse
-              </button>
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick="abrirAcusePorId('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600/20 text-slate-300 hover:text-amber-300 border border-slate-700 hover:border-amber-500/40 font-mono text-[11px] transition inline-flex items-center gap-1" title="Ver e imprimir Acuse Digital">
+                  <i class="ph-bold ph-printer"></i> Acuse
+                </button>
+                <button type="button" onclick="solicitarEliminarMovimiento('${m.id}')" class="p-1.5 rounded-lg bg-slate-800/90 hover:bg-rose-600/25 text-slate-400 hover:text-rose-400 border border-slate-700 hover:border-rose-500/40 transition inline-flex items-center justify-center" title="Eliminar documento o movimiento equivocado">
+                  <i class="ph-bold ph-trash text-sm"></i>
+                </button>
+              </div>
             </td>
           </tr>
         `;
       }).join("");
+    };
+
+    // =========================================================================
+    // ELIMINACIÓN SEGURA DE DOCUMENTOS / MOVIMIENTOS EQUIVOCADOS + PÓLIZA
+    // =========================================================================
+    window.solicitarEliminarMovimiento = (id) => {
+      const mov = movimientosCaja.find((m) => m.id === id);
+      if (!mov) return alert("No se encontró el registro seleccionado.");
+
+      movimientoAEliminarId = id;
+      document.getElementById("del-mov-fecha").innerText = mov.fecha || "--";
+      document.getElementById("del-mov-proveedor").innerText = mov.proveedor || "No especificado";
+      document.getElementById("del-mov-concepto").innerText = mov.concepto || "--";
+      const signo = mov.tipo === "FONDEO" ? "+" : "-";
+      document.getElementById("del-mov-monto").innerText = `${signo}$${Number(mov.total || 0).toLocaleString("es-MX", { minimumFractionDigits: 2 })}`;
+
+      toggleModal("modal-eliminar-mov", true);
+    };
+
+    window.ejecutarEliminacionMovimiento = async () => {
+      if (!movimientoAEliminarId) return;
+      const btn = document.getElementById("btn-confirmar-eliminar");
+      btn.disabled = true;
+
+      const mov = movimientosCaja.find((m) => m.id === movimientoAEliminarId);
+
+      try {
+        // 1. Eliminar póliza contable vinculada en Libro Diario para no dejar descuadres
+        const coleccionesPolizas = ["journal_entries", "polizas_contables", "polizas"];
+        for (const colName of coleccionesPolizas) {
+          try {
+            if (mov?.poliza_id) {
+              await deleteDoc(doc(db, colName, mov.poliza_id)).catch(() => {});
+            }
+            const camposReferencia = ["referencia_id", "gasto_id", "movimiento_id", "origen_id"];
+            for (const campo of camposReferencia) {
+              const qPol = query(
+                collection(db, colName),
+                where("company_id", "==", activeCompanyId),
+                where(campo, "==", movimientoAEliminarId)
+              );
+              const snapPol = await getDocs(qPol);
+              for (const polDoc of snapPol.docs) {
+                await deleteDoc(doc(db, colName, polDoc.id));
+              }
+            }
+          } catch (_) {
+            // Continuar si alguna colección alternativa no existe en el esquema
+          }
+        }
+
+        // 2. Eliminar el registro del auxiliar de Caja Chica
+        await deleteDoc(doc(db, "petty_cash_ledger", movimientoAEliminarId));
+
+        movimientoAEliminarId = null;
+        toggleModal("modal-eliminar-mov", false);
+      } catch (err) {
+        console.error("Error al eliminar movimiento:", err);
+        alert("No se pudo eliminar el registro: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
     };
 
     // =========================================================================
@@ -983,6 +1114,14 @@
       document.getElementById("extraction-summary-card").classList.add("hidden");
       document.getElementById("integrity-alert-box").classList.add("hidden");
       document.getElementById("input-files-comprobantes").value = "";
+    };
+
+    window.descartarDocumentoCargado = () => {
+      if (currentQueueIndex >= 0 && batchQueue[currentQueueIndex]) {
+        omitirItemCola();
+      } else {
+        limpiarFormularioGasto();
+      }
     };
 
     window.recalcGastoTotal = () => {
@@ -1205,9 +1344,10 @@ Extrae con máxima exactitud los datos del documento en JSON estricto sin invent
 
       if (ext === "txt") {
         const rawTxt = await file.text();
-        const cleanTxt = rawTxt.replace(/\u0000/g, "").trim();
+        const cleanTxt = rawTxt.replace(/ /g, "").trim();
         if (!cleanTxt) throw new Error("El archivo .txt está vacío.");
-        parts.push({ text: `CONTENIDO EXACTO DEL TICKET .TXT:\n${cleanTxt}` });
+        parts.push({ text: `CONTENIDO EXACTO DEL TICKET .TXT:
+${cleanTxt}` });
       } else {
         const base64Data = await fileToBase64(file);
         const mimeMap = {

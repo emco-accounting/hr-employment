@@ -189,11 +189,11 @@
 
   <!-- MODAL: REGISTRAR / IMPORTAR FACTURA PROVEEDOR -->
   <div id="modal-invoice" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4 z-50 overflow-y-auto">
-    <div class="bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-700/80 space-y-4 my-auto">
+    <div class="bg-slate-900 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-700/80 space-y-4 my-auto">
       <div class="flex justify-between items-center border-b border-slate-800 pb-3">
         <div>
           <h4 class="text-base font-bold text-white">Importar Factura de Proveedor (CxP)</h4>
-          <span class="text-[11px] font-mono text-rose-400">Extracción Fiscal Extendida (C.P., Regímenes, Conceptos, Timbre SAT)</span>
+          <span class="text-[11px] font-mono text-rose-400">Extracción Fiscal Completa: IVA Trasladado, Retenciones IVA/ISR (213.02), Descuentos y Timbre SAT</span>
         </div>
         <button onclick="toggleModalInvoice(false)" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
       </div>
@@ -203,7 +203,7 @@
         <div id="upload-idle" class="space-y-1">
           <i class="ph-bold ph-file-arrow-up text-2xl text-rose-400 inline-block"></i>
           <p class="text-xs font-semibold text-slate-200">Arrastra factura de proveedor (XML, PDF, PNG, JPG o TXT)</p>
-          <p class="text-[10px] text-slate-500 font-mono">Captura integral: CFDI XML Nativo + Gemini 2.5 Flash</p>
+          <p class="text-[10px] text-slate-500 font-mono">Captura integral: CFDI 4.0 XML Nativo + Gemini 2.5 Flash Multimodal</p>
         </div>
         <div id="upload-processing" class="hidden space-y-2 py-2">
           <i class="ph ph-spinner animate-spin text-2xl text-rose-400 inline-block"></i>
@@ -212,12 +212,15 @@
       </div>
 
       <!-- RESUMEN DE METADATOS EXTENDIDOS DETECTADOS -->
-      <div id="extended-meta-preview" class="hidden bg-slate-950/90 border border-rose-500/30 rounded-xl p-3 text-[11px] font-mono space-y-1 text-slate-300">
-        <div class="flex justify-between text-rose-400 font-bold">
-          <span>Metadatos Fiscales Completos Capturados</span>
-          <span id="preview-cp-pair">C.P. -- &rarr; --</span>
+      <div id="extended-meta-preview" class="hidden bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3 text-[11px] font-mono space-y-1.5 text-slate-300">
+        <div class="flex flex-wrap justify-between items-center gap-2 text-emerald-400 font-bold">
+          <span class="flex items-center gap-1.5"><i class="ph-bold ph-check-circle"></i> <span id="preview-engine-tag">Metadatos Fiscales Capturados</span></span>
+          <span id="preview-cp-pair" class="text-slate-400">C.P. -- &rarr; --</span>
         </div>
-        <p id="preview-conceptos-line" class="text-slate-400 truncate">--</p>
+        <p id="preview-conceptos-line" class="text-slate-300 truncate">--</p>
+        <div id="preview-impuestos-line" class="text-[10px] text-indigo-300 flex flex-wrap gap-3 pt-0.5">
+          <!-- Desglose dinámico de IVA trasladado y retenciones -->
+        </div>
       </div>
 
       <form id="form-invoice" class="space-y-3.5 text-xs font-medium text-slate-300">
@@ -225,7 +228,7 @@
         <input type="hidden" id="uploaded-doc-name" value="">
         <input type="hidden" id="raw-fiscal-data" value="">
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block uppercase tracking-wider text-slate-400 mb-1">Proveedor / Emisor</label>
             <input type="text" id="invoice-entity" placeholder="Razón Social o Nombre del Proveedor" required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-rose-500">
@@ -236,22 +239,38 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-          <div>
-            <label class="block text-[10px] uppercase text-slate-400 mb-1">Subtotal ($)</label>
-            <input type="number" step="0.01" min="0" id="invoice-subtotal" oninput="recalcTotalCxP()" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-white font-mono outline-none focus:border-rose-500">
+        <!-- DESGLOSE FISCAL COMPLETO (SUBTOTAL - DESCUENTO + IVA TRASLADADO - RETENCIONES = TOTAL NETO) -->
+        <div class="bg-slate-950/70 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div>
+              <label class="block text-[10px] uppercase text-slate-400 mb-1">Subtotal ($)</label>
+              <input type="number" step="0.01" min="0" id="invoice-subtotal" oninput="recalcTotalCxP()" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-white font-mono outline-none focus:border-rose-500">
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-slate-400 mb-1">Descuento (−)</label>
+              <input type="number" step="0.01" min="0" id="invoice-descuento" oninput="recalcTotalCxP()" value="0.00" placeholder="0.00" class="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-300 font-mono outline-none focus:border-rose-500">
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-indigo-300 mb-1">IVA Traslado (+)</label>
+              <input type="number" step="0.01" min="0" id="invoice-iva" oninput="recalcTotalCxP()" value="0.00" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-indigo-500/30 rounded-lg text-indigo-300 font-mono outline-none focus:border-rose-500">
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-amber-300 mb-1" title="Suma de retenciones IVA + ISR (Cuenta 213.02)">Retenciones (−)</label>
+              <input type="number" step="0.01" min="0" id="invoice-retenciones" oninput="recalcTotalCxP()" value="0.00" placeholder="0.00" class="w-full px-2.5 py-1.5 bg-slate-900 border border-amber-500/30 rounded-lg text-amber-300 font-mono outline-none focus:border-rose-500">
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label class="block text-[10px] uppercase text-rose-400 font-bold mb-1">Total Neto ($)</label>
+              <input type="number" step="0.01" min="0.01" id="invoice-total" oninput="recalcSubCxP()" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-rose-500/40 rounded-lg text-rose-300 font-bold font-mono outline-none focus:border-rose-500">
+            </div>
           </div>
-          <div>
-            <label class="block text-[10px] uppercase text-indigo-300 mb-1">IVA ($ MXN)</label>
-            <input type="number" step="0.01" min="0" id="invoice-iva" oninput="recalcTotalCxP()" value="0.00" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-indigo-500/30 rounded-lg text-indigo-300 font-mono outline-none focus:border-rose-500">
-          </div>
-          <div>
-            <label class="block text-[10px] uppercase text-rose-400 font-bold mb-1">Total Neto ($)</label>
-            <input type="number" step="0.01" min="0.01" id="invoice-total" oninput="recalcSubCxP()" placeholder="0.00" required class="w-full px-2.5 py-1.5 bg-slate-900 border border-rose-500/40 rounded-lg text-rose-300 font-bold font-mono outline-none focus:border-rose-500">
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-400 pt-1 border-t border-slate-800/80">
+            <span>Fórmula SAT: Subtotal − Descuento + IVA Traslado − Retenciones = Total Neto</span>
+            <span id="cuadre-status-pill" class="text-emerald-400">Cuadre listo</span>
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block uppercase tracking-wider text-slate-400 mb-1">Rubro Contable</label>
             <select id="invoice-cuenta" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-rose-500">
@@ -335,7 +354,6 @@
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import {
       emitirPolizaContable,
-      polizaGastoOperativo,
       anularPolizasPorOrigen
     } from "./contabilidad_core.js";
 
@@ -412,7 +430,7 @@
 
         if (!isSuper && !allowed.includes("*") && !allowed.includes(COMPANY_ID)) {
           alert("Acceso denegado: No tienes autorización para la razón social de Cesar Geovanni.");
-          window.location.replace("portal_catalogo.html?empresa=" + encodeURIComponent(allowed[0] || "hr_employment"));
+          window.location.replace("portal_catalogo.html?empresa=" + encodeURIComponent(allowed[0] || "cesar_gonzalez"));
           return;
         }
 
@@ -617,16 +635,43 @@
       tbody.innerHTML = html;
     };
 
+    function actualizarEstadoCuadreUI() {
+      const sub = r2(document.getElementById('invoice-subtotal').value);
+      const desc = r2(document.getElementById('invoice-descuento').value);
+      const iva = r2(document.getElementById('invoice-iva').value);
+      const ret = r2(document.getElementById('invoice-retenciones').value);
+      const tot = r2(document.getElementById('invoice-total').value);
+      const esperado = r2(sub - desc + iva - ret);
+      const pill = document.getElementById('cuadre-status-pill');
+
+      if (tot > 0 && Math.abs(esperado - tot) <= 0.02) {
+        pill.innerText = `Cuadre exacto ($${esperado.toFixed(2)})`;
+        pill.className = "text-emerald-400 font-bold";
+      } else if (tot > 0) {
+        pill.innerText = `Diferencia: $${r2(tot - esperado).toFixed(2)} (Esperado: $${esperado.toFixed(2)})`;
+        pill.className = "text-rose-400 font-bold";
+      } else {
+        pill.innerText = "Cuadre listo";
+        pill.className = "text-slate-400";
+      }
+    }
+
     window.recalcTotalCxP = () => {
       const sub = parseFloat(document.getElementById('invoice-subtotal').value) || 0;
+      const desc = parseFloat(document.getElementById('invoice-descuento').value) || 0;
       const iva = parseFloat(document.getElementById('invoice-iva').value) || 0;
-      document.getElementById('invoice-total').value = r2(sub + iva).toFixed(2);
+      const ret = parseFloat(document.getElementById('invoice-retenciones').value) || 0;
+      document.getElementById('invoice-total').value = r2(Math.max(0, sub - desc + iva - ret)).toFixed(2);
+      actualizarEstadoCuadreUI();
     };
 
     window.recalcSubCxP = () => {
       const tot = parseFloat(document.getElementById('invoice-total').value) || 0;
+      const desc = parseFloat(document.getElementById('invoice-descuento').value) || 0;
       const iva = parseFloat(document.getElementById('invoice-iva').value) || 0;
-      document.getElementById('invoice-subtotal').value = r2(Math.max(0, tot - iva)).toFixed(2);
+      const ret = parseFloat(document.getElementById('invoice-retenciones').value) || 0;
+      document.getElementById('invoice-subtotal').value = r2(Math.max(0, tot + desc - iva + ret)).toFixed(2);
+      actualizarEstadoCuadreUI();
     };
 
     window.openModalFactura = () => {
@@ -634,13 +679,16 @@
       document.getElementById('uploaded-doc-url').value = '';
       document.getElementById('uploaded-doc-name').value = '';
       document.getElementById('raw-fiscal-data').value = '';
+      document.getElementById('invoice-descuento').value = '0.00';
       document.getElementById('invoice-iva').value = '0.00';
+      document.getElementById('invoice-retenciones').value = '0.00';
       document.getElementById('extended-meta-preview').classList.add('hidden');
       currentExtractedFiscal = null;
       document.getElementById('doc-status-msg').innerText = 'Sin archivo seleccionado';
       const hoy = fechaLocalHoy();
       document.getElementById('invoice-issue-date').value = hoy;
       document.getElementById('invoice-date').value = hoy;
+      actualizarEstadoCuadreUI();
       toggleModalInvoice(true);
     };
 
@@ -648,9 +696,10 @@
       document.getElementById('modal-invoice').classList.toggle('hidden', !show);
     };
 
-    function actualizarPreviewMetadatos(fm) {
+    function actualizarPreviewMetadatos(fm, engineLabel = "Metadatos Fiscales Completos Capturados") {
       if (!fm) return;
       const box = document.getElementById('extended-meta-preview');
+      document.getElementById('preview-engine-tag').innerText = engineLabel;
       const cpEm = fm.lugar_expedicion || fm.cp_emisor || "S/CP";
       const cpRec = fm.domicilio_fiscal_receptor || fm.cp_receptor || "S/CP";
       document.getElementById('preview-cp-pair').innerText = `C.P. Emisor: ${cpEm} | C.P. Receptor: ${cpRec}`;
@@ -658,6 +707,18 @@
         ? fm.conceptos.map(c => `${c.cantidad || 1}x ${c.descripcion}`).join("; ")
         : (fm.concepto || "Metadatos fiscales listos para Acuse");
       document.getElementById('preview-conceptos-line').innerText = desc;
+
+      const impLine = document.getElementById('preview-impuestos-line');
+      const pills = [];
+      pills.push(`<span>IVA Traslado: <strong>$${r2(fm.iva).toFixed(2)}</strong></span>`);
+      if (r2(fm.retencion_iva) > 0) pills.push(`<span>Ret. IVA: <strong>-$${r2(fm.retencion_iva).toFixed(2)}</strong></span>`);
+      if (r2(fm.retencion_isr) > 0) pills.push(`<span>Ret. ISR: <strong>-$${r2(fm.retencion_isr).toFixed(2)}</strong></span>`);
+      if (r2(fm.retenciones) > 0 && !r2(fm.retencion_iva) && !r2(fm.retencion_isr)) {
+        pills.push(`<span>Retenciones: <strong>-$${r2(fm.retenciones).toFixed(2)}</strong></span>`);
+      }
+      if (r2(fm.descuento) > 0) pills.push(`<span>Descuento: <strong>-$${r2(fm.descuento).toFixed(2)}</strong></span>`);
+      impLine.innerHTML = pills.join("");
+
       box.classList.remove('hidden');
     }
 
@@ -694,7 +755,7 @@
     };
 
     // ========================================================
-    // MOTOR FISCAL EXTENDIDO CXP (PROVEEDORES) - CLAVE API FIJA
+    // MOTOR FISCAL EXTENDIDO CXP (XML 4.0 + GEMINI 2.5 FLASH)
     // ========================================================
     window.handleFileUpload = async (event) => {
       const file = event.target.files[0];
@@ -717,7 +778,7 @@
         const isTxt = lowerName.endsWith('.txt');
 
         if (isXml) {
-          procTxt.innerText = "Extrayendo CFDI XML extendido...";
+          procTxt.innerText = "Extrayendo CFDI XML extendido (Traslados + Retenciones)...";
           const text = await file.text();
           const parsedOk = parseXMLUniversalCxP(text);
 
@@ -785,55 +846,106 @@
         const emisorNode = findNode("Emisor");
         const receptorNode = findNode("Receptor");
 
-        let total = r2(getAttr(compNode, "Total", "total"));
-        let subtotal = r2(getAttr(compNode, "SubTotal", "subtotal", "subTotal"));
-        let descuento = r2(getAttr(compNode, "Descuento", "descuento"));
-        let subtotalNeto = r2(Math.max(0, subtotal - descuento));
+        const total = r2(getAttr(compNode, "Total", "total"));
+        const subtotalBruto = r2(getAttr(compNode, "SubTotal", "subtotal", "subTotal"));
+        const descuento = r2(getAttr(compNode, "Descuento", "descuento"));
 
-        let iva = 0;
-        let retenciones = 0;
-        const impuestosNode = Array.from(xmlDoc.getElementsByTagNameNS("*", "Impuestos")).find(el => el.parentNode === compNode);
-        if (impuestosNode) {
-          Array.from(impuestosNode.getElementsByTagNameNS("*", "Traslado")).forEach(t => {
-            if (t.getAttribute("Impuesto") === "002") {
-              iva = r2(iva + Number(t.getAttribute("Importe") || 0));
+        let ivaTrasladado = 0;
+        let iepsTrasladado = 0;
+        let retencionIva = 0;
+        let retencionIsr = 0;
+        let otrasRetenciones = 0;
+
+        // 1. Buscar nodo global cfdi:Impuestos (hijo directo de cfdi:Comprobante)
+        const allImpuestos = Array.from(xmlDoc.getElementsByTagName("*")).filter(
+          el => el.localName && el.localName.toLowerCase() === "impuestos"
+        );
+        const globalImpuestos = allImpuestos.find(el => el.parentNode === compNode);
+
+        if (globalImpuestos) {
+          Array.from(globalImpuestos.getElementsByTagName("*")).forEach(node => {
+            const ln = (node.localName || "").toLowerCase();
+            if (ln === "traslado") {
+              const imp = getAttr(node, "Impuesto");
+              const importe = Number(getAttr(node, "Importe") || 0);
+              if (imp === "002") ivaTrasladado = r2(ivaTrasladado + importe);
+              else if (imp === "003") iepsTrasladado = r2(iepsTrasladado + importe);
+            } else if (ln === "retencion") {
+              const imp = getAttr(node, "Impuesto");
+              const importe = Number(getAttr(node, "Importe") || 0);
+              if (imp === "002") retencionIva = r2(retencionIva + importe);
+              else if (imp === "001") retencionIsr = r2(retencionIsr + importe);
+              else otrasRetenciones = r2(otrasRetenciones + importe);
             }
           });
-          Array.from(impuestosNode.getElementsByTagNameNS("*", "Retencion")).forEach(r => {
-            retenciones = r2(retenciones + Number(r.getAttribute("Importe") || 0));
+
+          // Respaldo con atributos totales del nodo global de Impuestos si no hubo hijos detallados
+          if (ivaTrasladado === 0 && iepsTrasladado === 0) {
+            const totTras = r2(getAttr(globalImpuestos, "TotalImpuestosTrasladados"));
+            if (totTras > 0) ivaTrasladado = totTras;
+          }
+          if (retencionIva === 0 && retencionIsr === 0 && otrasRetenciones === 0) {
+            const totRet = r2(getAttr(globalImpuestos, "TotalImpuestosRetenidos"));
+            if (totRet > 0) otrasRetenciones = totRet;
+          }
+        } else {
+          // 2. Respaldo: sumar traslados y retenciones a nivel de cada cfdi:Concepto si no existe nodo global
+          allImpuestos.forEach(impBlock => {
+            Array.from(impBlock.getElementsByTagName("*")).forEach(node => {
+              const ln = (node.localName || "").toLowerCase();
+              if (ln === "traslado") {
+                const imp = getAttr(node, "Impuesto");
+                const importe = Number(getAttr(node, "Importe") || 0);
+                if (imp === "002") ivaTrasladado = r2(ivaTrasladado + importe);
+                else if (imp === "003") iepsTrasladado = r2(iepsTrasladado + importe);
+              } else if (ln === "retencion") {
+                const imp = getAttr(node, "Impuesto");
+                const importe = Number(getAttr(node, "Importe") || 0);
+                if (imp === "002") retencionIva = r2(retencionIva + importe);
+                else if (imp === "001") retencionIsr = r2(retencionIsr + importe);
+                else otrasRetenciones = r2(otrasRetenciones + importe);
+              }
+            });
           });
         }
-        if (iva === 0 && total > subtotalNeto) {
-          iva = r2(total - subtotalNeto + retenciones);
+
+        const totalTraslados = r2(ivaTrasladado + iepsTrasladado);
+        const totalRetenciones = r2(retencionIva + retencionIsr + otrasRetenciones);
+
+        // Si el CFDI no traía desglose explícito pero Total > (SubTotal - Descuento), deducir diferencia
+        if (totalTraslados === 0 && totalRetenciones === 0 && total > r2(subtotalBruto - descuento)) {
+          ivaTrasladado = r2(total - (subtotalBruto - descuento));
         }
 
-        let fecha = getAttr(compNode, "Fecha", "fecha");
-        let serie = getAttr(compNode, "Serie", "serie");
-        let folioComp = getAttr(compNode, "Folio", "folio");
-        let formaPago = getAttr(compNode, "FormaPago", "formapago") || "99";
-        let metodoPago = getAttr(compNode, "MetodoPago", "metodopago") || "PPD";
-        let moneda = getAttr(compNode, "Moneda", "moneda") || "MXN";
-        let tipoCambio = getAttr(compNode, "TipoCambio", "tipocambio") || "";
-        let lugarExpedicion = getAttr(compNode, "LugarExpedicion", "lugarexpedicion") || "";
+        const fecha = getAttr(compNode, "Fecha", "fecha");
+        const serie = getAttr(compNode, "Serie", "serie");
+        const folioComp = getAttr(compNode, "Folio", "folio");
+        const formaPago = getAttr(compNode, "FormaPago", "formapago") || "99";
+        const metodoPago = getAttr(compNode, "MetodoPago", "metodopago") || "PPD";
+        const moneda = getAttr(compNode, "Moneda", "moneda") || "MXN";
+        const tipoCambio = getAttr(compNode, "TipoCambio", "tipocambio") || "";
+        const lugarExpedicion = getAttr(compNode, "LugarExpedicion", "lugarexpedicion") || "";
 
-        let uuid = (getAttr(timbreNode, "UUID", "uuid") || folioComp).toUpperCase();
-        let fechaTimbrado = getAttr(timbreNode, "FechaTimbrado", "fechatimbrado") || fecha;
-        let rfcProvCertif = getAttr(timbreNode, "RfcProvCertif", "rfcprovcertif");
-        let noCertificadoSAT = getAttr(timbreNode, "NoCertificadoSAT", "nocertificadosat");
-        let selloSAT = getAttr(timbreNode, "SelloSAT", "sellosat");
-        let selloCFD = getAttr(timbreNode, "SelloCFD", "sellocfd") || getAttr(compNode, "Sello", "sello");
+        const uuid = (getAttr(timbreNode, "UUID", "uuid") || folioComp).toUpperCase();
+        const fechaTimbrado = getAttr(timbreNode, "FechaTimbrado", "fechatimbrado") || fecha;
+        const rfcProvCertif = getAttr(timbreNode, "RfcProvCertif", "rfcprovcertif");
+        const noCertificadoSAT = getAttr(timbreNode, "NoCertificadoSAT", "nocertificadosat");
+        const selloSAT = getAttr(timbreNode, "SelloSAT", "sellosat");
+        const selloCFD = getAttr(timbreNode, "SelloCFD", "sellocfd") || getAttr(compNode, "Sello", "sello");
 
-        let rfcEmisor = getAttr(emisorNode, "Rfc", "rfc");
-        let nombreEmisor = getAttr(emisorNode, "Nombre", "nombre") || rfcEmisor;
-        let regimenFiscalEmisor = getAttr(emisorNode, "RegimenFiscal", "regimenfiscal") || "";
+        const rfcEmisor = getAttr(emisorNode, "Rfc", "rfc");
+        const nombreEmisor = getAttr(emisorNode, "Nombre", "nombre") || rfcEmisor;
+        const regimenFiscalEmisor = getAttr(emisorNode, "RegimenFiscal", "regimenfiscal") || "";
 
-        let rfcReceptor = getAttr(receptorNode, "Rfc", "rfc");
-        let nombreReceptor = getAttr(receptorNode, "Nombre", "nombre") || COMPANY_NAME;
-        let domicilioFiscalReceptor = getAttr(receptorNode, "DomicilioFiscalReceptor", "domiciliofiscalreceptor") || "";
-        let regimenFiscalReceptor = getAttr(receptorNode, "RegimenFiscalReceptor", "regimenfiscalreceptor") || "";
-        let usoCFDI = getAttr(receptorNode, "UsoCFDI", "usocfdi") || "G03";
+        const rfcReceptor = getAttr(receptorNode, "Rfc", "rfc");
+        const nombreReceptor = getAttr(receptorNode, "Nombre", "nombre") || COMPANY_NAME;
+        const domicilioFiscalReceptor = getAttr(receptorNode, "DomicilioFiscalReceptor", "domiciliofiscalreceptor") || "";
+        const regimenFiscalReceptor = getAttr(receptorNode, "RegimenFiscalReceptor", "regimenfiscalreceptor") || "";
+        const usoCFDI = getAttr(receptorNode, "UsoCFDI", "usocfdi") || "G03";
 
-        const conceptosNodes = Array.from(xmlDoc.getElementsByTagNameNS("*", "Concepto"));
+        const conceptosNodes = Array.from(xmlDoc.getElementsByTagName("*")).filter(
+          el => el.localName && el.localName.toLowerCase() === "concepto"
+        );
         const conceptos = conceptosNodes.map((c) => ({
           clave_prod_serv: getAttr(c, "ClaveProdServ"),
           clave_unidad: getAttr(c, "ClaveUnidad") || "E48",
@@ -845,10 +957,13 @@
 
         if (!total && !uuid && !nombreEmisor) return false;
 
-        if (total) {
-          document.getElementById('invoice-subtotal').value = subtotalNeto.toFixed(2);
-          document.getElementById('invoice-iva').value = iva.toFixed(2);
+        if (total > 0) {
+          document.getElementById('invoice-subtotal').value = subtotalBruto.toFixed(2);
+          document.getElementById('invoice-descuento').value = descuento.toFixed(2);
+          document.getElementById('invoice-iva').value = r2(ivaTrasladado + iepsTrasladado).toFixed(2);
+          document.getElementById('invoice-retenciones').value = totalRetenciones.toFixed(2);
           document.getElementById('invoice-total').value = total.toFixed(2);
+          actualizarEstadoCuadreUI();
         }
         if (uuid) document.getElementById('invoice-folio').value = uuid;
         if (nombreEmisor) document.getElementById('invoice-entity').value = nombreEmisor;
@@ -885,10 +1000,14 @@
           uso_cfdi: usoCFDI,
           conceptos,
           concepto: conceptos.map(c => `${c.cantidad}x ${c.descripcion}`).join("; "),
-          subtotal: subtotalNeto,
+          subtotal: subtotalBruto,
           descuento,
-          iva,
-          retenciones,
+          iva: r2(ivaTrasladado + iepsTrasladado),
+          iva_trasladado: ivaTrasladado,
+          ieps_trasladado: iepsTrasladado,
+          retencion_iva: retencionIva,
+          retencion_isr: retencionIsr,
+          retenciones: totalRetenciones,
           total,
           no_certificado_sat: noCertificadoSAT,
           rfc_prov_certif: rfcProvCertif,
@@ -898,7 +1017,7 @@
         };
 
         document.getElementById('raw-fiscal-data').value = JSON.stringify(currentExtractedFiscal);
-        actualizarPreviewMetadatos(currentExtractedFiscal);
+        actualizarPreviewMetadatos(currentExtractedFiscal, "CFDI 4.0 XML Nativo (Traslados y Retenciones)");
         return true;
       } catch (e) {
         console.warn("Fallo parser XML CxP:", e);
@@ -932,16 +1051,25 @@
       });
     }
 
-    const PROMPT_EXTENDIDO_CXP = `Analiza el contenido de esta FACTURA DE PROVEEDOR (Cuentas por Pagar - CxP) de México.
-Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y conceptos en JSON estricto sin inventar cifras:
+    const PROMPT_EXTENDIDO_CXP = `Eres un auditor fiscal mexicano experto en CFDI 4.0 y Cuentas por Pagar (CxP).
+Analiza esta FACTURA DE PROVEEDOR (PDF, imagen o texto) y extrae con máxima precisión TODOS los importes fiscales sin confundir impuestos trasladados con impuestos retenidos:
+- "subtotal": Importe Subtotal antes de impuestos y descuentos.
+- "descuento": Importe de descuento si existe (0 si no hay).
+- "iva_trasladado": Suma de Impuestos Trasladados (IVA 16%, 8%, etc. e IEPS trasladado si existe). En facturas RESICO o servicios profesionales, el IVA trasladado (ej. 16%) es POSITIVO y se suma al subtotal.
+- "retencion_iva": Importe de IVA Retenido (ej. 10.6667% o 2/3 partes del IVA) si existe (0 si no hay).
+- "retencion_isr": Importe de ISR Retenido (ej. 1.25% RESICO o 10% honorarios) si existe (0 si no hay).
+- "retenciones_total": Suma total de impuestos retenidos (retencion_iva + retencion_isr + otras retenciones).
+- "monto_total": Total Neto final a pagar que aparece en la factura. Debe cumplirse la ecuación SAT: subtotal - descuento + iva_trasladado - retenciones_total = monto_total.
+
+Devuelve JSON estricto con esta estructura:
 {
   "proveedor": "Nombre o Razón Social del Proveedor Emisor",
   "rfc_emisor": "RFC del proveedor emisor",
   "cp_emisor": "Código postal de 5 dígitos del lugar de expedición del proveedor",
-  "regimen_emisor": "Clave o descripción del régimen fiscal del proveedor (ej. 601)",
+  "regimen_emisor": "Clave o descripción del régimen fiscal del proveedor (ej. 601, 626)",
   "rfc_receptor": "RFC del receptor",
   "cp_receptor": "Código postal de 5 dígitos del domicilio fiscal del receptor",
-  "regimen_receptor": "Clave o descripción del régimen fiscal del receptor",
+  "regimen_receptor": "Clave o descripción del régimen fiscal del receptor (ej. 612, 601)",
   "uso_cfdi": "Clave Uso CFDI (ej. G03)",
   "serie": "Serie de la factura si existe",
   "folio_interno": "Folio interno si existe",
@@ -949,11 +1077,13 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
   "forma_pago": "Clave forma de pago (ej. 03, 99)",
   "metodo_pago": "PUE o PPD",
   "moneda": "MXN o USD",
-  "monto_total": 0.00,
   "subtotal": 0.00,
   "descuento": 0.00,
-  "iva": 0.00,
-  "retenciones": 0.00,
+  "iva_trasladado": 0.00,
+  "retencion_iva": 0.00,
+  "retencion_isr": 0.00,
+  "retenciones_total": 0.00,
+  "monto_total": 0.00,
   "fecha_emision": "YYYY-MM-DD",
   "fecha_timbrado": "YYYY-MM-DDTHH:mm:ss",
   "conceptos": [
@@ -970,7 +1100,7 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
       await executeGeminiRequestCxP(apiKey, statusEl, (modelId) => ({
         url: `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`,
         body: {
-          contents: [{ parts: [{ text: `${PROMPT_EXTENDIDO_CXP}\n\nTexto:\n${extractedText.substring(0, 14000)}` }] }],
+          contents: [{ parts: [{ text: `${PROMPT_EXTENDIDO_CXP}\n\nTexto:\n${extractedText.substring(0, 15000)}` }] }],
           generationConfig: { temperature: 0.0, response_mime_type: "application/json" }
         }
       }));
@@ -1018,12 +1148,19 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
           const p = JSON.parse(rawText.replace(/```json/gi, '').replace(/```/g, '').trim());
 
           const total = r2(p.monto_total || 0);
-          const iva = r2(p.iva || 0);
           const descuento = r2(p.descuento || 0);
-          const retenciones = r2(p.retenciones || 0);
+          const ivaTrasladado = r2(p.iva_trasladado ?? p.iva ?? 0);
+          const retIva = r2(p.retencion_iva || 0);
+          const retIsr = r2(p.retencion_isr || 0);
+          let retenciones = r2(p.retenciones_total ?? p.retenciones ?? r2(retIva + retIsr));
+          if (retenciones === 0 && (retIva > 0 || retIsr > 0)) {
+            retenciones = r2(retIva + retIsr);
+          }
+
           let subtotal = r2(p.subtotal || 0);
-          if (total > 0 && Math.abs(r2(subtotal - descuento + iva - retenciones) - total) > 0.01) {
-            subtotal = total >= iva ? r2(total - iva + descuento + retenciones) : total;
+          if (total > 0 && Math.abs(r2(subtotal - descuento + ivaTrasladado - retenciones) - total) > 0.02) {
+            const subCalculado = r2(total + descuento - ivaTrasladado + retenciones);
+            if (subCalculado >= 0) subtotal = subCalculado;
           }
 
           const prov = p.proveedor || p.rfc_emisor || "";
@@ -1031,8 +1168,11 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
           if (p.folio) document.getElementById('invoice-folio').value = p.folio;
           if (total > 0) {
             document.getElementById('invoice-subtotal').value = subtotal.toFixed(2);
-            document.getElementById('invoice-iva').value = iva.toFixed(2);
+            document.getElementById('invoice-descuento').value = descuento.toFixed(2);
+            document.getElementById('invoice-iva').value = ivaTrasladado.toFixed(2);
+            document.getElementById('invoice-retenciones').value = retenciones.toFixed(2);
             document.getElementById('invoice-total').value = total.toFixed(2);
+            actualizarEstadoCuadreUI();
           }
           if (/^\d{4}-\d{2}-\d{2}/.test(p.fecha_emision || "")) {
             const fSolo = p.fecha_emision.slice(0, 10);
@@ -1066,7 +1206,10 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
             concepto: conceptosArr.map(c => `${c.cantidad || 1}x ${c.descripcion}`).join("; "),
             subtotal,
             descuento,
-            iva,
+            iva: ivaTrasladado,
+            iva_trasladado: ivaTrasladado,
+            retencion_iva: retIva,
+            retencion_isr: retIsr,
             retenciones,
             total,
             no_certificado_sat: p.no_certificado_sat || "",
@@ -1077,7 +1220,7 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
           };
 
           document.getElementById('raw-fiscal-data').value = JSON.stringify(currentExtractedFiscal);
-          actualizarPreviewMetadatos(currentExtractedFiscal);
+          actualizarPreviewMetadatos(currentExtractedFiscal, `Motor IA (${m.label}) • Traslados y Retenciones`);
           success = true;
           break;
         } catch (err) {
@@ -1098,7 +1241,9 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
       btn.innerText = "Registrando pasivo...";
 
       const subtotal = r2(document.getElementById('invoice-subtotal').value);
+      const descuento = r2(document.getElementById('invoice-descuento').value);
       const iva = r2(document.getElementById('invoice-iva').value);
+      const retenciones = r2(document.getElementById('invoice-retenciones').value);
       const total = r2(document.getElementById('invoice-total').value);
       const folio = document.getElementById('invoice-folio').value.trim().toUpperCase();
       const entity = document.getElementById('invoice-entity').value.trim();
@@ -1106,10 +1251,11 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
       const issueDate = document.getElementById('invoice-issue-date').value;
       const dueDate = document.getElementById('invoice-date').value;
 
-      if (total <= 0 || Math.abs(r2(subtotal + iva) - total) > 0.01) {
+      const totalEsperado = r2(subtotal - descuento + iva - retenciones);
+      if (total <= 0 || Math.abs(totalEsperado - total) > 0.02) {
         btn.disabled = false;
         btn.innerText = "Registrar Pasivo";
-        return alert("Error de integridad: Verifica que Subtotal + IVA sea igual al Total Neto.");
+        return alert(`Error de integridad: Subtotal ($${subtotal.toFixed(2)}) − Descuento ($${descuento.toFixed(2)}) + IVA Traslado ($${iva.toFixed(2)}) − Retenciones ($${retenciones.toFixed(2)}) = $${totalEsperado.toFixed(2)}, pero el Total Neto es $${total.toFixed(2)}.`);
       }
 
       let fiscalObj = currentExtractedFiscal;
@@ -1125,10 +1271,15 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
           nombre_emisor: entity,
           nombre_receptor: COMPANY_NAME,
           subtotal,
+          descuento,
           iva,
+          iva_trasladado: iva,
+          retenciones,
           total
         };
       }
+
+      const gastoNetoDeducible = r2(Math.max(0, subtotal - descuento));
 
       try {
         const docRef = await addDoc(collection(db, "accounts_payable"), {
@@ -1138,7 +1289,9 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
           folio: folio,
           cuenta_contable: cuentaGasto,
           subtotal: subtotal,
+          descuento: descuento,
           iva: iva,
+          retenciones: retenciones,
           total_amount: total,
           balance: total,
           paid_amount: 0.0,
@@ -1154,22 +1307,29 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
           created_at: serverTimestamp()
         });
 
-        await polizaGastoOperativo(db, {
+        // Emisión de póliza contable cuadrada con IVA trasladado (119.01) y retenciones a terceros (213.02)
+        const movsPoliza = [
+          { cuenta: cuentaGasto, debe: gastoNetoDeducible, haber: 0, referencia: folio }
+        ];
+        if (iva > 0) {
+          movsPoliza.push({ cuenta: "119.01", debe: iva, haber: 0, referencia: `IVA_TRASLADO_${folio}` });
+        }
+        movsPoliza.push({ cuenta: "201.01", debe: 0, haber: total, referencia: entity });
+        if (retenciones > 0) {
+          movsPoliza.push({ cuenta: "213.02", debe: 0, haber: retenciones, referencia: `RETENCIONES_${folio}` });
+        }
+
+        await emitirPolizaContable(db, {
           company_id: COMPANY_ID,
           fecha: issueDate,
-          gasto_id: docRef.id,
-          proveedor: entity,
-          concepto_gasto: `Factura Proveedor ${folio}`,
-          cuenta_gasto: cuentaGasto,
-          subtotal: subtotal,
-          iva: iva,
-          total: total,
-          fuente_pago: "CREDITO",
           origen_modulo: "CXP",
+          origen_doc_id: docRef.id,
+          concepto: `Factura Proveedor ${entity} | Folio ${folio}`,
+          movimientos: movsPoliza,
           user_uid: auth.currentUser?.uid || "SYSTEM"
         });
 
-        await logAudit("INVOICE_CXP_CREATED", { doc_id: docRef.id, folio, entity, subtotal, iva, total }, "cxp");
+        await logAudit("INVOICE_CXP_CREATED", { doc_id: docRef.id, folio, entity, subtotal, descuento, iva, retenciones, total }, "cxp");
         toggleModalInvoice(false);
       } catch (err) {
         alert("Error al registrar pasivo: " + err.message);
@@ -1276,8 +1436,10 @@ Extrae TODOS los datos fiscales, códigos postales, regímenes, fechas y concept
         "Vencimiento": i.due_date || '',
         "Fecha de Pago": i.paid_date || '',
         "Subtotal MXN": Number(i.subtotal || i.total_amount || 0),
-        "IVA MXN": Number(i.iva || 0),
-        "Monto Total MXN": Number(i.total_amount || 0),
+        "Descuento MXN": Number(i.descuento || 0),
+        "IVA Traslado MXN": Number(i.iva || 0),
+        "Retenciones MXN": Number(i.retenciones || 0),
+        "Monto Total Neto MXN": Number(i.total_amount || 0),
         "Saldo Pendiente": Number(i.balance !== undefined ? i.balance : 0),
         "Estado": i.status === 'PAID' ? 'PAGADA' : 'POR PAGAR',
         "Registrado Por": i.registered_by || ''

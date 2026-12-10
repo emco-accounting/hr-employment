@@ -39,6 +39,7 @@ export const CATALOGO_CUENTAS = {
   "208.01": { codigo: "208.01", nombre: "IVA Trasladado Cobrado", tipo: "PASIVO", subtipo: "CIRCULANTE", naturaleza: "ACREEDORA" },
   "209.01": { codigo: "209.01", nombre: "IVA Trasladado No Cobrado", tipo: "PASIVO", subtipo: "CIRCULANTE", naturaleza: "ACREEDORA" },
   "213.01": { codigo: "213.01", nombre: "Impuestos y Retenciones de Nómina por Pagar (ISR/IMSS)", tipo: "PASIVO", subtipo: "CIRCULANTE", naturaleza: "ACREEDORA" },
+  "213.02": { codigo: "213.02", nombre: "Impuestos Retenidos a Terceros / Proveedores (ISR/IVA)", tipo: "PASIVO", subtipo: "CIRCULANTE", naturaleza: "ACREEDORA" },
 
   // CAPITAL CONTABLE (Naturaleza Acreedora)
   "301.01": { codigo: "301.01", nombre: "Capital Social / Patrimonio", tipo: "CAPITAL", subtipo: "CONTRIBUIDO", naturaleza: "ACREEDORA" },

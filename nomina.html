@@ -22,22 +22,27 @@
     };
   </script>
 </head>
-<body class="h-full text-slate-100 flex overflow-hidden antialiased selection:bg-emerald-500 selection:text-white">
+<body class="h-full text-slate-100 flex flex-col md:flex-row overflow-hidden antialiased selection:bg-emerald-500 selection:text-white">
 
   <!-- SIDEBAR UNIFICADO EMCO -->
-  <aside class="w-72 bg-slate-900/95 border-r border-slate-800/80 flex flex-col justify-between shrink-0 backdrop-blur-xl z-20">
+  <aside class="w-full md:w-72 bg-slate-900/95 border-b md:border-b-0 md:border-r border-slate-800/80 flex flex-col justify-between shrink-0 backdrop-blur-xl z-20">
     <div>
-      <div class="p-6 border-b border-slate-800/60 flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-          <i class="ph-bold ph-bank text-white text-xl"></i>
+      <div class="p-4 md:p-6 border-b border-slate-800/60 flex items-center justify-between md:justify-start gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+            <i class="ph-bold ph-bank text-white text-xl"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-base tracking-tight text-white leading-tight">ContaCore <span class="text-emerald-400 font-light">EMCO</span></h1>
+            <span class="text-[10px] text-slate-400 font-mono uppercase tracking-wider block mt-0.5">Nómina & Pólizas</span>
+          </div>
         </div>
-        <div>
-          <h1 class="font-bold text-base tracking-tight text-white leading-tight">ContaCore <span class="text-emerald-400 font-light">EMCO</span></h1>
-          <span class="text-[10px] text-slate-400 font-mono uppercase tracking-wider block mt-0.5">Nómina & Pólizas</span>
-        </div>
+        <button onclick="document.getElementById('sidebar-nav').classList.toggle('hidden')" class="md:hidden p-2 rounded-lg bg-slate-800 text-slate-300">
+          <i class="ph-bold ph-list text-lg"></i>
+        </button>
       </div>
 
-      <nav class="p-4 space-y-1 text-sm font-medium">
+      <nav id="sidebar-nav" class="hidden md:block p-4 space-y-1 text-sm font-medium">
         <a href="portal_catalogo.html" id="link-back-portal" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
           <i class="ph-bold ph-arrow-left text-lg text-indigo-400"></i>
           <span>Volver al Portal</span>
@@ -98,9 +103,9 @@
 
   <!-- CONTENIDO PRINCIPAL -->
   <main class="flex-1 flex flex-col h-screen overflow-y-auto bg-gradient-to-b from-slate-900 to-slate-950">
-    <header class="bg-slate-900/70 border-b border-slate-800/80 px-8 py-4 flex flex-wrap justify-between items-center gap-4 sticky top-0 z-10 backdrop-blur-md">
+    <header class="bg-slate-900/70 border-b border-slate-800/80 px-4 md:px-8 py-4 flex flex-wrap justify-between items-center gap-4 sticky top-0 z-10 backdrop-blur-md">
       <div>
-        <h2 class="text-xl font-bold text-white tracking-tight">Nómina Oficial y Contabilización</h2>
+        <h2 class="text-lg md:text-xl font-bold text-white tracking-tight">Nómina Oficial y Contabilización</h2>
         <span class="text-xs text-slate-400 font-mono">Provisión contable (601.07 / 501.01 vs 201.03 / 213.01) y dispersión bancaria/caja (102.01 / 101.01)</span>
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
@@ -113,7 +118,7 @@
       </div>
     </header>
 
-    <div class="p-8 space-y-8">
+    <div class="p-4 md:p-8 space-y-8">
       <!-- KPI ROW -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
@@ -205,6 +210,10 @@
             <span class="text-slate-400">Costo Directo Operativo (501.01):</span>
             <strong id="prov-bruto-op" class="text-white">$0.00</strong>
           </div>
+          <div id="prov-row-ajustes" class="flex justify-between">
+            <span class="text-slate-400">Ajustes Directivos Incluidos (+/-):</span>
+            <strong id="prov-ajustes" class="text-indigo-300">$0.00</strong>
+          </div>
           <div class="flex justify-between">
             <span class="text-slate-400">Retenciones ISR / IMSS (213.01):</span>
             <strong id="prov-retenciones" class="text-amber-400">$0.00</strong>
@@ -221,8 +230,9 @@
             <input type="date" id="prov-fecha" required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono outline-none focus:border-cyan-500">
           </div>
           <div>
-            <label class="block uppercase tracking-wider text-slate-400 mb-1">Carga Patronal IMSS / ISN ($)</label>
+            <label id="lbl-carga-patronal" class="block uppercase tracking-wider text-slate-400 mb-1">Carga Patronal IMSS / RCV / INF ($)</label>
             <input type="number" step="0.01" min="0" id="prov-carga-patronal" value="0" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-indigo-300 font-mono outline-none focus:border-cyan-500">
+            <span id="hint-carga-patronal" class="text-[10px] font-mono text-slate-500 mt-1 block">Estimado LSS/INFONAVIT editable</span>
           </div>
         </div>
 
@@ -288,7 +298,7 @@
           </div>
           <div>
             <h4 class="text-base font-bold text-white">Sincronizar Pre-Nómina del ERP de Reclutamiento (M5.2)</h4>
-            <p class="text-[11px] font-mono text-slate-400">Origen: bolsa-de-trabajo-a52e4 (Día 0 Contratado, ≥3 días) &rarr; Destino: <span id="erp-destino-empresa" class="text-emerald-400 font-bold">--</span></p>
+            <p class="text-[11px] font-mono text-slate-400">Pago puro de comisiones (≥3 días, sin ISR/IMSS) &rarr; Destino: <span id="erp-destino-empresa" class="text-emerald-400 font-bold">--</span></p>
           </div>
         </div>
         <button onclick="cerrarModalImportarERP()" class="text-slate-400 hover:text-white text-2xl font-bold">&times;</button>
@@ -329,7 +339,7 @@
                 <th class="py-2.5 px-3">Asesor / Reclutador</th>
                 <th class="py-2.5 px-3">Banco / CLABE</th>
                 <th class="py-2.5 px-3 text-center">Candidatos (≥3d)</th>
-                <th class="py-2.5 px-3 text-right">Comisión Total</th>
+                <th class="py-2.5 px-3 text-right">Comisión Neta (Sin Retenciones)</th>
               </tr>
             </thead>
             <tbody id="erp-tbody-preview" class="divide-y divide-slate-800/60"></tbody>
@@ -350,6 +360,52 @@
             Crear Pre-Nómina Aprobada en ContaCore
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: AUDITORÍA Y DESGLOSE DE NÓMINA OFICIAL -->
+  <div id="modal-auditoria-nomina" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden flex items-center justify-center p-2 md:p-4 z-50">
+    <div class="bg-slate-900 rounded-2xl max-w-6xl w-full p-4 md:p-6 shadow-2xl border border-slate-700/80 flex flex-col max-h-[92vh]">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3 shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <h4 id="aud-titulo" class="text-base font-bold text-white">Desglose de Nómina Oficial</h4>
+            <span id="aud-badge-tipo" class="px-2 py-0.5 rounded text-[10px] font-mono border font-bold">--</span>
+          </div>
+          <span id="aud-subtitulo" class="text-xs font-mono text-slate-400">--</span>
+        </div>
+        <button onclick="cerrarModalAuditoria()" class="text-slate-400 hover:text-white text-2xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="overflow-auto flex-1 my-4 border border-slate-800 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+          <thead class="sticky top-0 bg-slate-950 text-slate-400 font-mono uppercase border-b border-slate-800">
+            <tr>
+              <th class="py-2.5 px-3">Colaborador / Asesor</th>
+              <th class="py-2.5 px-2">CLABE / Banco</th>
+              <th class="py-2.5 px-2 text-right">Sal. Diario</th>
+              <th class="py-2.5 px-2 text-center">Días</th>
+              <th class="py-2.5 px-2 text-right">Sueldo / Comis.</th>
+              <th class="py-2.5 px-2 text-right text-indigo-300">Ajuste Dir.</th>
+              <th class="py-2.5 px-2 text-right">Bonos / Desc.</th>
+              <th class="py-2.5 px-2 text-right text-amber-300">ISR</th>
+              <th class="py-2.5 px-2 text-right text-amber-300">IMSS Obrero</th>
+              <th class="py-2.5 px-3 text-right text-emerald-400">Neto Pagado</th>
+            </tr>
+          </thead>
+          <tbody id="aud-tbody" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+
+      <div class="border-t border-slate-800 pt-3 flex flex-wrap justify-between items-center gap-4 shrink-0 text-xs font-mono">
+        <div class="flex flex-wrap gap-5">
+          <div><span class="text-slate-400">Percepciones:</span> <strong id="aud-sum-per" class="text-white">$0.00</strong></div>
+          <div><span class="text-slate-400">Retenciones:</span> <strong id="aud-sum-ret" class="text-amber-400">$0.00</strong></div>
+          <div><span class="text-slate-400">Carga Patronal:</span> <strong id="aud-sum-pat" class="text-indigo-300">$0.00</strong></div>
+          <div><span class="text-slate-400">Neto:</span> <strong id="aud-sum-neto" class="text-emerald-400 text-sm">$0.00</strong></div>
+        </div>
+        <button onclick="cerrarModalAuditoria()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-semibold">Cerrar</button>
       </div>
     </div>
   </div>
@@ -403,7 +459,7 @@
     let nominasCache = [];
     let unsubAprobadas = null;
     let unsubNominas = null;
-    let lotesAgrupadosERP = []; // Almacena el cruce listo para importar
+    let lotesAgrupadosERP = [];
 
     const fmtMXN = (v) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(v || 0));
     const r2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
@@ -411,6 +467,32 @@
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     };
+
+    // Estimación de Carga Social Patronal (IMSS Patronal + RCV + INFONAVIT 5%) solo para trabajadores de planta
+    function estimarCargaPatronalPlanta(lote) {
+      if (!lote || lote.origen_erp) return 0;
+      const UMA_DIARIA = 117.31;
+      let totalPatronal = 0;
+
+      (lote.partidas || []).forEach((p) => {
+        const sd = r2(p.salario_diario || 0);
+        const dias = Math.max(0, Number(p.dias_trabajados || 0));
+        if (sd <= 0 || dias <= 0) return;
+
+        const factor = Number(p.factor_integracion || 1.0493);
+        const sbc = Math.min(sd * factor, UMA_DIARIA * 25);
+
+        // Cuota fija EyM (20.40% UMA) + Excedente 3 UMA (1.10%) + Prestaciones dinero (0.70%) + GMP (1.05%)
+        // + Riesgo Trabajo clase media (~1.13065%) + IyV (1.75%) + Guarderías (1%) + Retiro (2%) + CEAV (~5.331%) + INFONAVIT (5%)
+        const cuotaFijaUMA = UMA_DIARIA * 0.2040 * dias;
+        const excedente3UMA = Math.max(0, sbc - (UMA_DIARIA * 3)) * 0.0110 * dias;
+        const porcentualesSBC = sbc * (0.0070 + 0.0105 + 0.0113065 + 0.0175 + 0.0100 + 0.0200 + 0.05331 + 0.0500) * dias;
+
+        totalPatronal += cuotaFijaUMA + excedente3UMA + porcentualesSBC;
+      });
+
+      return r2(totalPatronal);
+    }
 
     function syncNavLinks() {
       const q = `?empresa=${encodeURIComponent(activeCompanyId)}`;
@@ -535,7 +617,7 @@
           <div class="space-y-2">
             <div class="flex justify-between items-center text-[11px] font-mono">
               <span class="px-2 py-0.5 rounded ${lote.origen_erp ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'} border font-bold">
-                ${lote.origen_erp ? 'ERP RECLUTAMIENTO' : 'LISTA PARA PÓLIZA'}
+                ${lote.origen_erp ? 'COMISIÓN ERP (SIN RET.)' : 'PLANTA SAT/IMSS'}
               </span>
               <span class="text-slate-400">${lote.fecha_pago}</span>
             </div>
@@ -553,17 +635,17 @@
     }
 
     // =========================================================================
-    // PUENTE ERP DE RECLUTAMIENTO (M5.2 -> CONTACORE PRE-NÓMINA)
+    // PUENTE ERP DE RECLUTAMIENTO (M5.2 -> CONTACORE PRE-NÓMINA PURA SIN ISR/IMSS)
     // =========================================================================
     function limpiarUltra(str) {
       return (str || "").toLowerCase().trim()
-        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .normalize("NFD").replace(/[̀-ͯ]/g, "")
         .replace(/[^a-z0-9]/g, "");
     }
 
     function normalizarEstatusERP(str) {
       if (!str) return "Postulado";
-      const s = str.toString().trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const s = str.toString().trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
       if (s.includes("terminado") || s.includes("facturad")) return "Proceso Terminado";
       if (s.includes("trabajando") || s.includes("activo")) return "Trabajando";
       if (s.includes("contratad")) return "Contratado";
@@ -675,7 +757,6 @@
       document.getElementById("erp-tabla-wrapper").classList.add("hidden");
 
       try {
-        // 1. Obtener IDs de postulantes ya importados previamente en ContaCore para garantizar idempotencia
         const idsYaImportados = new Set();
         const prevPreSnap = await getDocs(collection(db, "pre_nominas"));
         prevPreSnap.forEach((docSnap) => {
@@ -685,7 +766,6 @@
           }
         });
 
-        // 2. Leer catálogo y postulantes desde el ERP
         const [usersSnap, empSnap, tarifasSnap, postSnap] = await Promise.all([
           get(ref(dbErp, "usuarios_reclutadores")),
           get(ref(dbErp, "empresas")),
@@ -739,7 +819,7 @@
               rfc: recData.datosBancarios?.rfcStaff || recData.rfc || "",
               banco: recData.datosBancarios?.banco || "Pendiente",
               clabe: recData.datosBancarios?.clabeInterbancaria || "",
-              cuenta_gasto: "501.01", // Costo Directo Operativo
+              cuenta_gasto: "501.01",
               seleccionado: true,
               candidatos: [],
               total_percepciones: 0,
@@ -856,6 +936,14 @@
             banco: g.banco,
             clabe: g.clabe,
             cuenta_gasto: "501.01",
+            salario_diario: 0,
+            dias_trabajados: 0,
+            sueldo_base: g.total_percepciones,
+            ajuste_salarial: 0,
+            bonos_comisiones: 0,
+            descuentos: 0,
+            isr_retenido: 0,
+            imss_obrero: 0,
             total_percepciones: g.total_percepciones,
             total_retenciones: 0,
             neto_pagar: g.neto_pagar,
@@ -863,7 +951,6 @@
           });
         });
 
-        // 1. Crear lote en pre_nominas de emco-accounting como APROBADA
         const preNominaRef = await addDoc(collection(db, "pre_nominas"), {
           company_id: activeCompanyId,
           periodo_label: periodoLabel,
@@ -874,13 +961,13 @@
           postulantes_ids: postulantesIds,
           partidas: partidasContables,
           total_percepciones: totalPercepciones,
+          total_ajustes: 0,
           total_retenciones: 0,
           total_neto: totalPercepciones,
           created_by: currentUser?.email || "SYSTEM",
           created_at: serverTimestamp()
         });
 
-        // 2. Intentar marcar en el ERP como liquidadas bajo el folio de ContaCore (si las reglas RTDB lo permiten)
         const folioCorte = `CONTACORE-${preNominaRef.id.slice(0, 6).toUpperCase()}`;
         const updatesERP = {};
         postulantesIds.forEach((pid) => {
@@ -902,7 +989,9 @@
         });
 
         cerrarModalImportarERP();
-        alert(`Pre-Nómina importada exitosamente.\n\nYa aparece en la Sección 1 lista para emitir su Póliza de Provisión.`);
+        alert(`Pre-Nómina de comisiones importada exitosamente (sin ISR/IMSS).
+
+Ya aparece en la Sección 1 lista para emitir su Póliza de Provisión.`);
       } catch (err) {
         alert("Error al importar comisiones del ERP: " + err.message);
       } finally {
@@ -918,10 +1007,14 @@
       const lote = aprobadasCache.find((l) => l.id === loteId);
       if (!lote) return;
 
+      const esERP = Boolean(lote.origen_erp);
       let brutoAdmin = 0;
       let brutoOp = 0;
+      let sumAjustes = 0;
+
       (lote.partidas || []).forEach((p) => {
         const perc = r2(p.total_percepciones);
+        sumAjustes = r2(sumAjustes + r2(p.ajuste_salarial || 0));
         if (p.cuenta_gasto === "501.01") {
           brutoOp = r2(brutoOp + perc);
         } else {
@@ -930,13 +1023,21 @@
       });
 
       document.getElementById("prov-lote-id").value = lote.id;
-      document.getElementById("prov-periodo-sub").innerText = `${lote.periodo_label} (${(lote.partidas || []).length} ${lote.origen_erp ? "asesores" : "trabajadores"})`;
+      document.getElementById("prov-periodo-sub").innerText = `${lote.periodo_label} (${(lote.partidas || []).length} ${esERP ? "asesores ERP" : "trabajadores planta"})`;
       document.getElementById("prov-bruto-admin").innerText = fmtMXN(brutoAdmin);
       document.getElementById("prov-bruto-op").innerText = fmtMXN(brutoOp);
+      document.getElementById("prov-ajustes").innerText = fmtMXN(sumAjustes);
+      document.getElementById("prov-row-ajustes").classList.toggle("hidden", esERP && sumAjustes === 0);
       document.getElementById("prov-retenciones").innerText = fmtMXN(lote.total_retenciones);
       document.getElementById("prov-neto").innerText = fmtMXN(lote.total_neto);
       document.getElementById("prov-fecha").value = lote.fecha_pago || fechaLocalHoy();
-      document.getElementById("prov-carga-patronal").value = "0";
+
+      // Si es ERP de comisiones puras, Carga Patronal = 0; si es Planta, precalcula estimación IMSS/RCV/INFONAVIT editable
+      const cargaSugerida = esERP ? 0 : estimarCargaPatronalPlanta(lote);
+      document.getElementById("prov-carga-patronal").value = cargaSugerida.toFixed(2);
+      document.getElementById("hint-carga-patronal").innerText = esERP
+        ? "Lote ERP de comisiones puras: $0.00 carga patronal"
+        : "Precalculado IMSS Patronal + RCV + INFONAVIT (editable)";
 
       document.getElementById("modal-provision").classList.remove("hidden");
     };
@@ -961,8 +1062,10 @@
 
         let total_bruto_admin = 0;
         let total_bruto_operativo = 0;
+        let total_ajustes = 0;
         (lote.partidas || []).forEach((p) => {
           const perc = r2(p.total_percepciones);
+          total_ajustes = r2(total_ajustes + r2(p.ajuste_salarial || 0));
           if (p.cuenta_gasto === "501.01") {
             total_bruto_operativo = r2(total_bruto_operativo + perc);
           } else {
@@ -981,6 +1084,7 @@
           partidas: lote.partidas,
           total_bruto_admin,
           total_bruto_operativo,
+          total_ajustes,
           total_percepciones: r2(lote.total_percepciones),
           total_retenciones: r2(lote.total_retenciones),
           carga_patronal,
@@ -1021,7 +1125,8 @@
         });
 
         cerrarModalProvision();
-        alert(`Nómina provisionada correctamente.\nPóliza generada: ${poliza.poliza_folio}`);
+        alert(`Nómina provisionada correctamente.
+Póliza generada: ${poliza.poliza_folio}`);
       } catch (err) {
         alert("Error al provisionar nómina: " + err.message);
       } finally {
@@ -1031,7 +1136,7 @@
     });
 
     // =========================================================================
-    // TABLA DE NÓMINAS OFICIALES, DISPERSIÓN Y ANULACIÓN EN CASCADA
+    // TABLA DE NÓMINAS OFICIALES, AUDITORÍA, DISPERSIÓN Y ANULACIÓN EN CASCADA
     // =========================================================================
     function renderTablaNominas() {
       const tbody = document.getElementById("tabla-nominas-body");
@@ -1051,7 +1156,10 @@
         return `
           <tr class="hover:bg-slate-800/40 transition">
             <td class="py-3 px-4 font-semibold text-white">
-              <div>${n.periodo_label}</div>
+              <div class="flex items-center gap-1.5">
+                <span>${n.periodo_label}</span>
+                ${n.origen_erp ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">ERP</span>` : ""}
+              </div>
               <span class="text-[10px] font-mono text-slate-400">${(n.partidas || []).length} ${n.origen_erp ? "asesores ERP" : "colaboradores"}</span>
             </td>
             <td class="py-3 px-4 font-mono text-slate-300">${n.fecha_pago}</td>
@@ -1062,6 +1170,9 @@
             <td class="py-3 px-4 text-right font-mono font-bold text-emerald-400">${fmtMXN(n.total_neto)}</td>
             <td class="py-3 px-4 text-center">${badgePago}</td>
             <td class="py-3 px-4 text-center space-x-1 whitespace-nowrap">
+              <button onclick="abrirModalAuditoria('${n.id}')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-lg border border-slate-700 font-semibold transition" title="Ver desglose detallado">
+                Detalle
+              </button>
               ${!esPagada
                 ? `<button onclick="abrirModalDispersion('${n.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-semibold transition">Dispersar</button>`
                 : ""}
@@ -1076,6 +1187,58 @@
         `;
       }).join("");
     }
+
+    window.abrirModalAuditoria = (nominaId) => {
+      const nom = nominasCache.find((n) => n.id === nominaId);
+      if (!nom) return;
+
+      const esERP = Boolean(nom.origen_erp);
+      document.getElementById("aud-titulo").innerText = `Nómina: ${nom.periodo_label}`;
+      document.getElementById("aud-subtitulo").innerText = `Fecha Pago: ${nom.fecha_pago} | Póliza Provisión: ${nom.poliza_provision_folio || "--"} | Estatus: ${nom.estatus_pago}`;
+
+      const badge = document.getElementById("aud-badge-tipo");
+      if (esERP) {
+        badge.innerText = "COMISIÓN PURA ERP (SIN ISR/IMSS)";
+        badge.className = "px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold";
+      } else {
+        badge.innerText = "PERSONAL DE PLANTA (SAT / IMSS)";
+        badge.className = "px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold";
+      }
+
+      document.getElementById("aud-tbody").innerHTML = (nom.partidas || []).map((p) => {
+        const bonosDesc = r2((p.bonos_comisiones || 0) - (p.descuentos || 0));
+        return `
+          <tr class="hover:bg-slate-800/30">
+            <td class="py-2 px-3">
+              <div class="font-semibold text-white">${p.nombre_completo}</div>
+              <div class="text-[10px] font-mono text-slate-400">${esERP ? "Asesor ERP" : (p.puesto || "")}</div>
+            </td>
+            <td class="py-2 px-2 font-mono text-[11px] text-slate-300">
+              <div>${p.banco || "--"}</div>
+              <div class="text-slate-500">${p.clabe || "--"}</div>
+            </td>
+            <td class="py-2 px-2 text-right font-mono text-slate-300">${esERP ? "--" : fmtMXN(p.salario_diario || 0)}</td>
+            <td class="py-2 px-2 text-center font-mono text-cyan-300">${esERP ? "--" : (p.dias_trabajados ?? "--")}</td>
+            <td class="py-2 px-2 text-right font-mono text-white">${fmtMXN(p.sueldo_base ?? p.total_percepciones ?? 0)}</td>
+            <td class="py-2 px-2 text-right font-mono text-indigo-300">${fmtMXN(p.ajuste_salarial || 0)}</td>
+            <td class="py-2 px-2 text-right font-mono text-slate-300">${fmtMXN(bonosDesc)}</td>
+            <td class="py-2 px-2 text-right font-mono text-amber-300">${fmtMXN(p.isr_retenido || 0)}</td>
+            <td class="py-2 px-2 text-right font-mono text-amber-300">${fmtMXN(p.imss_obrero || 0)}</td>
+            <td class="py-2 px-3 text-right font-mono font-bold text-emerald-400">${fmtMXN(p.neto_pagar || 0)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("aud-sum-per").innerText = fmtMXN(nom.total_percepciones);
+      document.getElementById("aud-sum-ret").innerText = fmtMXN(nom.total_retenciones);
+      document.getElementById("aud-sum-pat").innerText = fmtMXN(nom.carga_patronal);
+      document.getElementById("aud-sum-neto").innerText = fmtMXN(nom.total_neto);
+      document.getElementById("modal-auditoria-nomina").classList.remove("hidden");
+    };
+
+    window.cerrarModalAuditoria = () => {
+      document.getElementById("modal-auditoria-nomina").classList.add("hidden");
+    };
 
     window.anularYEliminarNomina = async (nominaId) => {
       const nom = nominasCache.find((n) => n.id === nominaId);
@@ -1177,15 +1340,27 @@
       const nom = nominasCache.find((n) => n.id === nominaId);
       if (!nom) return;
 
-      const headers = ["Nombre Completo", "CURP", "RFC", "Banco", "CLABE", "Percepciones", "Retenciones", "Neto a Pagar"];
+      const headers = [
+        "Nombre Completo", "CURP", "RFC", "Banco", "CLABE",
+        "Salario Diario", "Dias Trabajados", "Sueldo / Comision Base",
+        "Ajuste Directivo", "Bonos", "Descuentos",
+        "Total Percepciones", "ISR Retenido", "IMSS Obrero", "Neto a Pagar"
+      ];
       const rows = (nom.partidas || []).map((p) => [
         `"${p.nombre_completo}"`,
         p.curp || "",
         p.rfc || "",
         `"${p.banco || ""}"`,
         `"'${p.clabe || ""}"`,
+        Number(p.salario_diario || 0).toFixed(2),
+        Number(p.dias_trabajados || 0),
+        Number(p.sueldo_base ?? p.total_percepciones ?? 0).toFixed(2),
+        Number(p.ajuste_salarial || 0).toFixed(2),
+        Number(p.bonos_comisiones || 0).toFixed(2),
+        Number(p.descuentos || 0).toFixed(2),
         Number(p.total_percepciones || 0).toFixed(2),
-        Number(p.total_retenciones || 0).toFixed(2),
+        Number(p.isr_retenido || 0).toFixed(2),
+        Number(p.imss_obrero || 0).toFixed(2),
         Number(p.neto_pagar || 0).toFixed(2)
       ]);
 

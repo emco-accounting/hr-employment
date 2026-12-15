@@ -106,7 +106,7 @@
     <header class="bg-slate-900/70 border-b border-slate-800/80 px-4 md:px-8 py-4 flex flex-wrap justify-between items-center gap-4 sticky top-0 z-10 backdrop-blur-md">
       <div>
         <h2 class="text-lg md:text-xl font-bold text-white tracking-tight">Pre-Nómina y Padrón de Trabajadores</h2>
-        <span class="text-xs text-slate-400 font-mono">Cálculo automático fiscal SAT (Art. 96 LISR + Subsidio Empleo 2026) y Cuotas Obreras IMSS (LSS)</span>
+        <span class="text-xs text-slate-400 font-mono">Cálculo fiscal SAT/IMSS para personal de planta (lotes ERP se mantienen puros sin retenciones)</span>
       </div>
 
       <div class="flex items-center gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -124,13 +124,13 @@
       <div class="bg-slate-900/60 border border-slate-800/90 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-[11px] font-mono">
         <div class="flex items-center gap-2 text-cyan-400">
           <i class="ph-bold ph-scales text-base"></i>
-          <span class="font-bold uppercase tracking-wider">Motor Fiscal México 2026 Activo:</span>
+          <span class="font-bold uppercase tracking-wider">Motor Fiscal Planta 2026:</span>
         </div>
         <div class="flex flex-wrap items-center gap-4 text-slate-300">
-          <span>UMA Diaria: <strong class="text-white" id="lbl-uma">$117.31</strong></span>
-          <span>SMG General: <strong class="text-white" id="lbl-smg">$315.04</strong></span>
-          <span>SMG ZLFN: <strong class="text-white" id="lbl-smg-zlfn">$440.87</strong></span>
-          <span>Factor Integración Mínimo: <strong class="text-emerald-400">1.0493</strong></span>
+          <span>UMA Diaria: <strong class="text-white">$117.31</strong></span>
+          <span>SMG General: <strong class="text-white">$315.04</strong></span>
+          <span>SMG ZLFN: <strong class="text-white">$440.87</strong></span>
+          <span>Factor Integración: <strong class="text-emerald-400">1.0493</strong></span>
         </div>
       </div>
     </div>
@@ -139,7 +139,7 @@
     <div id="vista-lotes" class="p-4 md:p-8 space-y-6">
       <div class="flex flex-wrap justify-between items-center gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
         <div>
-          <h3 class="text-sm font-bold text-white">Generar Nuevo Lote de Pre-Nómina</h3>
+          <h3 class="text-sm font-bold text-white">Generar Nuevo Lote de Pre-Nómina (Personal de Planta)</h3>
           <p class="text-xs text-slate-400 mt-0.5">Carga automáticamente a los trabajadores activos con su Salario Diario, Días del Periodo, ISR e IMSS calculados.</p>
         </div>
         <button onclick="abrirModalNuevoLote()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-lg shadow-cyan-600/20">
@@ -361,7 +361,10 @@
     <div class="bg-slate-900 rounded-2xl max-w-[96vw] w-full p-4 md:p-6 shadow-2xl border border-slate-700/80 flex flex-col max-h-[94vh]">
       <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-800 pb-3 shrink-0">
         <div>
-          <h4 id="det-titulo" class="text-base font-bold text-white">Detalle de Pre-Nómina</h4>
+          <div class="flex items-center gap-2">
+            <h4 id="det-titulo" class="text-base font-bold text-white">Detalle de Pre-Nómina</h4>
+            <span id="det-badge-origen" class="hidden px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">COMISIÓN PURA ERP (SIN RETENCIONES)</span>
+          </div>
           <span id="det-subtitulo" class="text-xs font-mono text-slate-400">--</span>
         </div>
         <div class="flex items-center gap-2">
@@ -376,16 +379,16 @@
         <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
           <thead class="sticky top-0 bg-slate-950 text-slate-400 font-mono uppercase border-b border-slate-800 z-10">
             <tr>
-              <th class="py-2.5 px-3">Trabajador</th>
+              <th class="py-2.5 px-3">Colaborador / Asesor</th>
               <th class="py-2.5 px-2">Rubro</th>
-              <th class="py-2.5 px-2 text-right text-emerald-400" title="Salario Diario registrado">Sal. Diario</th>
-              <th class="py-2.5 px-2 text-center text-cyan-300" title="Días efectivamente trabajados en el periodo">Días Trab.</th>
-              <th class="py-2.5 px-2 text-right" title="Salario Diario x Días Trabajados">Sueldo Base</th>
-              <th class="py-2.5 px-2 text-right text-indigo-300" title="Incentivo (+) o ajuste (-) autorizado por Dirección">Ajuste Dir. (+/-)</th>
+              <th class="py-2.5 px-2 text-right text-emerald-400">Sal. Diario</th>
+              <th class="py-2.5 px-2 text-center text-cyan-300">Días Trab.</th>
+              <th class="py-2.5 px-2 text-right">Sueldo / Comis. Base</th>
+              <th class="py-2.5 px-2 text-right text-indigo-300">Ajuste Dir. (+/-)</th>
               <th class="py-2.5 px-2 text-right">Bonos / Comis.</th>
               <th class="py-2.5 px-2 text-right">Desc. / Faltas</th>
-              <th class="py-2.5 px-2 text-right text-amber-300" title="ISR Art. 96 LISR menos Subsidio al Empleo 2026">ISR Retenido</th>
-              <th class="py-2.5 px-2 text-right text-amber-300" title="Cuota Obrera IMSS LSS vigente">IMSS Obrero</th>
+              <th class="py-2.5 px-2 text-right text-amber-300">ISR Retenido</th>
+              <th class="py-2.5 px-2 text-right text-amber-300">IMSS Obrero</th>
               <th class="py-2.5 px-3 text-right text-emerald-400">Neto a Pagar</th>
             </tr>
           </thead>
@@ -456,20 +459,18 @@
     };
 
     // =========================================================================
-    // MOTOR FISCAL Y LABORAL MÉXICO 2026 (SAT Art. 96 LISR + Subsidio + IMSS LSS)
+    // MOTOR FISCAL Y LABORAL MÉXICO 2026 (SOLO TRABAJADORES DE PLANTA)
     // =========================================================================
     const FISCAL_2026 = {
-      UMA_DIARIA: 117.31,          // Valor UMA vigente 2026
-      UMA_MENSUAL: 3566.22,        // 117.31 * 30.4
-      SMG_GENERAL: 315.04,         // Salario Mínimo General vigente 2026
-      SMG_ZLFN: 440.87,            // Salario Mínimo Zona Libre Frontera Norte 2026
-      FACTOR_MINIMO_LEY: 1.0493,   // 15 días aguinaldo + 12 días vacaciones * 25% prima
-      // Subsidio para el Empleo 2026 (Decreto basado en UMA mensual)
-      SUBSIDIO_TOPE_MENSUAL: 11492.66, // Límite de ingresos mensuales para derecho a subsidio
-      SUBSIDIO_PORCENTAJE_UMA: 0.1502  // 15.02% de la UMA mensual (~$535.65 mensual)
+      UMA_DIARIA: 117.31,
+      UMA_MENSUAL: 3566.22,
+      SMG_GENERAL: 315.04,
+      SMG_ZLFN: 440.87,
+      FACTOR_MINIMO_LEY: 1.0493,
+      SUBSIDIO_TOPE_MENSUAL: 11492.66,
+      SUBSIDIO_PORCENTAJE_UMA: 0.1502
     };
 
-    // Tarifa Mensual ISR Art. 96 LISR vigente 2026 (actualizada por inflación acumulada)
     const TARIFA_ISR_MENSUAL_2026 = [
       { limInf: 0.01,      limSup: 844.59,    cuotaFija: 0.00,     pct: 0.0192 },
       { limInf: 844.60,    limSup: 7168.51,   cuotaFija: 16.22,    pct: 0.0640 },
@@ -484,11 +485,6 @@
       { limInf: 425642.00, limSup: Infinity,  cuotaFija: 133488.54,pct: 0.3500 }
     ];
 
-    /**
-     * Calcula ISR retenido del periodo aplicando Art. 96 LISR y Subsidio al Empleo
-     * Se eleva el ingreso gravable del periodo a base mensual (30.4 días) y se proporciona
-     * a los días pagados, siguiendo el procedimiento oficial del SAT.
-     */
     function calcularISRMexico(baseGravablePeriodo, diasPagados) {
       if (baseGravablePeriodo <= 0 || diasPagados <= 0) return 0;
 
@@ -500,56 +496,33 @@
       ) || TARIFA_ISR_MENSUAL_2026[0];
 
       const excedente = Math.max(0, baseMensualizada - renglon.limInf);
-      const isrMarginal = excedente * renglon.pct;
-      const isrCausadoMensual = renglon.cuotaFija + isrMarginal;
+      const isrCausadoMensual = renglon.cuotaFija + (excedente * renglon.pct);
 
-      // Subsidio para el empleo vigente 2026 (no genera entrega en efectivo, solo acredita contra ISR)
       let subsidioMensual = 0;
       if (baseMensualizada <= FISCAL_2026.SUBSIDIO_TOPE_MENSUAL) {
         subsidioMensual = FISCAL_2026.UMA_MENSUAL * FISCAL_2026.SUBSIDIO_PORCENTAJE_UMA;
       }
 
       const isrNetoMensual = Math.max(0, isrCausadoMensual - subsidioMensual);
-      const isrPeriodo = isrNetoMensual / factorMensual;
-
-      return r2(isrPeriodo);
+      return r2(isrNetoMensual / factorMensual);
     }
 
-    /**
-     * Calcula Cuota Obrera IMSS conforme a la Ley del Seguro Social (LSS):
-     * - Art. 36 LSS: Si el trabajador percibe hasta 1 Salario Mínimo General, el patrón absorbe
-     *   íntegramente las cuotas obreras (cuota obrera = $0.00).
-     * - Tope máximo de cotización: 25 UMAs.
-     */
     function calcularIMSSObreroMexico(salarioDiario, diasCotizados, factorIntegracion = 1.0493, zonaSMG = "GENERAL") {
       if (salarioDiario <= 0 || diasCotizados <= 0) return 0;
 
       const smgVigente = zonaSMG === "ZLFN" ? FISCAL_2026.SMG_ZLFN : FISCAL_2026.SMG_GENERAL;
-
-      // Exención Art. 36 LSS para trabajadores de hasta 1 Salario Mínimo
-      if (salarioDiario <= smgVigente + 0.01) {
-        return 0;
-      }
+      if (salarioDiario <= smgVigente + 0.01) return 0;
 
       const sbcBruto = salarioDiario * (factorIntegracion || FISCAL_2026.FACTOR_MINIMO_LEY);
       const tope25UMA = FISCAL_2026.UMA_DIARIA * 25;
       const sbcTopado = Math.min(sbcBruto, tope25UMA);
 
-      // 1. Enfermedades y Maternidad - Excedente de 3 UMAs (0.40% obrero sobre excedente)
       const tresUMAs = FISCAL_2026.UMA_DIARIA * 3;
       const excedente3UMA = Math.max(0, sbcTopado - tresUMAs);
       const cuotaEyMExcedente = excedente3UMA * 0.0040 * diasCotizados;
-
-      // 2. Enfermedades y Maternidad - Prestaciones en Dinero (0.25% obrero sobre SBC)
       const cuotaEyMDinero = sbcTopado * 0.0025 * diasCotizados;
-
-      // 3. Gastos Médicos Pensionados y Beneficiarios (0.375% obrero sobre SBC)
       const cuotaGMP = sbcTopado * 0.00375 * diasCotizados;
-
-      // 4. Invalidez y Vida (0.625% obrero sobre SBC)
       const cuotaIyV = sbcTopado * 0.00625 * diasCotizados;
-
-      // 5. Cesantía en Edad Avanzada y Vejez - Ramo Obrero (1.125% fijo obrero en LSS)
       const cuotaCEAV = sbcTopado * 0.01125 * diasCotizados;
 
       return r2(cuotaEyMExcedente + cuotaEyMDinero + cuotaGMP + cuotaIyV + cuotaCEAV);
@@ -664,7 +637,7 @@
     }
 
     // =========================================================================
-    // GESTIÓN DEL PADRÓN DE TRABAJADORES
+    // GESTIÓN DEL PADRÓN DE TRABAJADORES DE PLANTA
     // =========================================================================
     window.abrirModalTrabajador = (empId = null) => {
       document.getElementById("form-trabajador").reset();
@@ -745,7 +718,7 @@
           puesto,
           periodicidad,
           salario_diario,
-          sueldo_base: salario_diario, // Compatibilidad con registros previos
+          sueldo_base: salario_diario,
           factor_integracion,
           sbc_diario,
           zona_smg,
@@ -839,9 +812,26 @@
     };
 
     // =========================================================================
-    // MOTOR DE CÁLCULO DE PARTIDA INDIVIDUAL
+    // MOTOR DE CÁLCULO DE PARTIDA INDIVIDUAL (PLANTA VS ERP COMISIONES PURO)
     // =========================================================================
-    function calcularPartidaCompleta(p, recalcularImpuestos = true) {
+    function calcularPartidaCompleta(p, recalcularImpuestos = true, esOrigenERP = false) {
+      // Si el lote proviene del ERP de Reclutamiento (M5.2), es pago puro de comisión sin ISR ni IMSS
+      if (esOrigenERP) {
+        const baseComision = r2(p.sueldo_base ?? p.total_percepciones ?? 0);
+        const ajuste = r2(p.ajuste_salarial || 0);
+        const bonos = r2(p.bonos_comisiones || 0);
+        const descuentos = r2(p.descuentos || 0);
+
+        p.sueldo_base = baseComision;
+        p.isr_retenido = 0;
+        p.imss_obrero = 0;
+        p.total_percepciones = r2(baseComision + ajuste + bonos - descuentos);
+        p.total_retenciones = 0;
+        p.neto_pagar = p.total_percepciones;
+        return p;
+      }
+
+      // Personal de Planta dado de alta en EMCO Accounting System
       const sd = r2(p.salario_diario);
       const dias = Math.max(0, Number(p.dias_trabajados ?? 15));
       const sueldoPeriodo = r2(sd * dias);
@@ -849,11 +839,8 @@
       const bonos = r2(p.bonos_comisiones || 0);
       const descuentos = r2(p.descuentos || 0);
 
-      // Total percepciones devengadas del periodo (incluyendo ajuste directivo + o -)
       const totalPercepciones = r2(sueldoPeriodo + ajuste + bonos - descuentos);
-
-      // Base gravable ISR: Sueldo devengado + bonos + ajuste positivo (si ajuste es negativo reduce base gravable)
-      const baseGravableISR = Math.max(0, r2(sueldoPeriodo + ajuste + bonos - descuentos));
+      const baseGravableISR = Math.max(0, totalPercepciones);
 
       if (recalcularImpuestos) {
         p.isr_retenido = calcularISRMexico(baseGravableISR, dias > 0 ? dias : 15);
@@ -937,7 +924,7 @@
             total_retenciones: 0,
             neto_pagar: 0
           };
-          return calcularPartidaCompleta(partidaBase, true);
+          return calcularPartidaCompleta(partidaBase, true, false);
         });
 
         const totalPer = r2(partidas.reduce((a, b) => a + b.total_percepciones, 0));
@@ -951,9 +938,11 @@
           fecha_pago,
           fecha_inicio,
           fecha_fin,
+          origen_erp: false,
           estatus: "BORRADOR",
           partidas,
           total_percepciones: totalPer,
+          total_ajustes: 0,
           total_retenciones: totalRet,
           total_neto: totalNeto,
           created_by: currentUser?.email || "SYSTEM",
@@ -984,12 +973,16 @@
           PROCESADA_NOMINA: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
         };
         const badgeCls = badgeMap[lote.estatus] || badgeMap.BORRADOR;
+        const esERP = Boolean(lote.origen_erp);
 
         return `
-          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between hover:border-cyan-500/40 transition">
+          <div class="bg-slate-900/80 border ${esERP ? 'border-amber-500/30' : 'border-slate-800'} rounded-2xl p-6 shadow-xl flex flex-col justify-between hover:border-cyan-500/40 transition">
             <div class="space-y-3">
               <div class="flex justify-between items-start gap-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono border ${badgeCls} font-bold">${lote.estatus}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono border ${badgeCls} font-bold">${lote.estatus}</span>
+                  ${esERP ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">ERP</span>` : ""}
+                </div>
                 <span class="text-[11px] font-mono text-slate-400">${lote.periodicidad}</span>
               </div>
               <div>
@@ -997,7 +990,7 @@
                 <span class="text-xs font-mono text-slate-400 block mt-0.5">Pago programado: ${lote.fecha_pago}</span>
               </div>
               <div class="pt-2 border-t border-slate-800/70 flex justify-between text-xs font-mono">
-                <span class="text-slate-400">${(lote.partidas || []).length} trabajadores</span>
+                <span class="text-slate-400">${(lote.partidas || []).length} ${esERP ? "asesores" : "trabajadores"}</span>
                 <strong class="text-emerald-400">${fmtMXN(lote.total_neto)}</strong>
               </div>
             </div>
@@ -1035,9 +1028,19 @@
       if (!lote) return;
 
       loteActivoEdit = JSON.parse(JSON.stringify(lote));
+      const esERP = Boolean(loteActivoEdit.origen_erp);
 
-      // Migración automática en caliente para lotes creados antes de tener Salario Diario / Días Trabajados
       loteActivoEdit.partidas = (loteActivoEdit.partidas || []).map((p) => {
+        if (esERP) {
+          p.salario_diario = r2(p.salario_diario || 0);
+          p.dias_trabajados = Number(p.dias_trabajados || 0);
+          p.sueldo_base = r2(p.sueldo_base ?? p.total_percepciones ?? 0);
+          p.ajuste_salarial = r2(p.ajuste_salarial || 0);
+          p.bonos_comisiones = r2(p.bonos_comisiones || 0);
+          p.descuentos = r2(p.descuentos || 0);
+          return calcularPartidaCompleta(p, false, true);
+        }
+
         const empRef = empleadosCache.find((e) => e.id === p.empleado_id);
         const diasDefault = (p.periodicidad || empRef?.periodicidad || lote.periodicidad) === "SEMANAL" ? 7 : 15;
         if (p.salario_diario === undefined || p.salario_diario === null) {
@@ -1056,17 +1059,17 @@
           p.zona_smg = empRef?.zona_smg || "GENERAL";
         }
 
-        // Si el lote está en borrador y sus impuestos estaban muertos en 0, calcular automáticamente
         const estabaSinImpuestos = lote.estatus === "BORRADOR" && r2(p.isr_retenido) === 0 && r2(p.imss_obrero) === 0;
-        return calcularPartidaCompleta(p, estabaSinImpuestos);
+        return calcularPartidaCompleta(p, estabaSinImpuestos, false);
       });
 
       document.getElementById("det-titulo").innerText = `Pre-Nómina: ${lote.periodo_label}`;
-      document.getElementById("det-subtitulo").innerText = `Periodo ${lote.fecha_inicio} al ${lote.fecha_fin} | Pago: ${lote.fecha_pago} | Estatus: ${lote.estatus}`;
+      document.getElementById("det-subtitulo").innerText = `Periodo ${lote.fecha_inicio || lote.fecha_pago} al ${lote.fecha_fin || lote.fecha_pago} | Pago: ${lote.fecha_pago} | Estatus: ${lote.estatus}`;
+      document.getElementById("det-badge-origen").classList.toggle("hidden", !esERP);
 
       const soloLectura = lote.estatus === "PROCESADA_NOMINA";
       document.getElementById("det-acciones-footer").classList.toggle("hidden", soloLectura);
-      document.getElementById("btn-recalcular-lote").classList.toggle("hidden", soloLectura);
+      document.getElementById("btn-recalcular-lote").classList.toggle("hidden", soloLectura || esERP);
 
       renderFilasDetalle(soloLectura);
       document.getElementById("modal-detalle-lote").classList.remove("hidden");
@@ -1078,27 +1081,29 @@
     };
 
     window.recalcularTodoElLote = () => {
-      if (!loteActivoEdit) return;
-      loteActivoEdit.partidas.forEach((p) => calcularPartidaCompleta(p, true));
+      if (!loteActivoEdit || loteActivoEdit.origen_erp) return;
+      loteActivoEdit.partidas.forEach((p) => calcularPartidaCompleta(p, true, false));
       renderFilasDetalle(false);
     };
 
     function renderFilasDetalle(soloLectura = false) {
       const tbody = document.getElementById("det-tabla-body");
       const dis = soloLectura ? "disabled" : "";
+      const esERP = Boolean(loteActivoEdit.origen_erp);
+      const disPlanta = (soloLectura || esERP) ? "disabled" : "";
 
       tbody.innerHTML = loteActivoEdit.partidas.map((p, idx) => `
         <tr class="hover:bg-slate-800/30">
           <td class="py-2 px-3">
             <div class="font-semibold text-white">${p.nombre_completo}</div>
-            <div class="text-[10px] font-mono text-slate-400">${p.puesto}</div>
+            <div class="text-[10px] font-mono text-slate-400">${esERP ? "Comisión Pura ERP M5.2" : (p.puesto || "")}</div>
           </td>
           <td class="py-2 px-2 font-mono text-indigo-400">${p.cuenta_gasto}</td>
           <td class="py-2 px-2 text-right">
-            <input type="number" step="0.01" min="0" value="${p.salario_diario}" ${dis} oninput="actualizarPartida(${idx}, 'salario_diario', this.value)" class="w-24 text-right bg-slate-950 border border-emerald-500/40 rounded px-2 py-1 font-mono font-bold text-emerald-300 outline-none focus:border-emerald-400">
+            <input type="number" step="0.01" min="0" value="${p.salario_diario}" ${disPlanta} oninput="actualizarPartida(${idx}, 'salario_diario', this.value)" class="w-24 text-right bg-slate-950 border border-emerald-500/40 disabled:opacity-40 rounded px-2 py-1 font-mono font-bold text-emerald-300 outline-none focus:border-emerald-400">
           </td>
           <td class="py-2 px-2 text-center">
-            <input type="number" step="0.5" min="0" max="31" value="${p.dias_trabajados}" ${dis} oninput="actualizarPartida(${idx}, 'dias_trabajados', this.value)" class="w-16 text-center bg-slate-950 border border-cyan-500/40 rounded px-1.5 py-1 font-mono font-bold text-cyan-300 outline-none focus:border-cyan-400">
+            <input type="number" step="0.5" min="0" max="31" value="${p.dias_trabajados}" ${disPlanta} oninput="actualizarPartida(${idx}, 'dias_trabajados', this.value)" class="w-16 text-center bg-slate-950 border border-cyan-500/40 disabled:opacity-40 rounded px-1.5 py-1 font-mono font-bold text-cyan-300 outline-none focus:border-cyan-400">
           </td>
           <td id="celda-sueldo-${idx}" class="py-2 px-2 text-right font-mono font-semibold text-slate-200">
             ${fmtMXN(p.sueldo_base)}
@@ -1113,10 +1118,10 @@
             <input type="number" step="0.01" min="0" value="${p.descuentos}" ${dis} oninput="actualizarPartida(${idx}, 'descuentos', this.value)" class="w-24 text-right bg-slate-950 border border-slate-800 rounded px-2 py-1 font-mono text-rose-300 outline-none focus:border-rose-500">
           </td>
           <td class="py-2 px-2 text-right">
-            <input id="input-isr-${idx}" type="number" step="0.01" min="0" value="${p.isr_retenido}" ${dis} oninput="actualizarPartidaManualImpuesto(${idx}, 'isr_retenido', this.value)" class="w-24 text-right bg-slate-950 border border-amber-500/30 rounded px-2 py-1 font-mono text-amber-300 outline-none focus:border-amber-400">
+            <input id="input-isr-${idx}" type="number" step="0.01" min="0" value="${p.isr_retenido}" ${disPlanta} oninput="actualizarPartidaManualImpuesto(${idx}, 'isr_retenido', this.value)" class="w-24 text-right bg-slate-950 border border-amber-500/30 disabled:opacity-40 rounded px-2 py-1 font-mono text-amber-300 outline-none focus:border-amber-400">
           </td>
           <td class="py-2 px-2 text-right">
-            <input id="input-imss-${idx}" type="number" step="0.01" min="0" value="${p.imss_obrero}" ${dis} oninput="actualizarPartidaManualImpuesto(${idx}, 'imss_obrero', this.value)" class="w-24 text-right bg-slate-950 border border-amber-500/30 rounded px-2 py-1 font-mono text-amber-300 outline-none focus:border-amber-400">
+            <input id="input-imss-${idx}" type="number" step="0.01" min="0" value="${p.imss_obrero}" ${disPlanta} oninput="actualizarPartidaManualImpuesto(${idx}, 'imss_obrero', this.value)" class="w-24 text-right bg-slate-950 border border-amber-500/30 disabled:opacity-40 rounded px-2 py-1 font-mono text-amber-300 outline-none focus:border-amber-400">
           </td>
           <td id="celda-neto-${idx}" class="py-2 px-3 text-right font-mono font-bold text-emerald-400">${fmtMXN(p.neto_pagar)}</td>
         </tr>
@@ -1125,12 +1130,12 @@
       recalcularTotalesLote();
     }
 
-    // Actualización dinámica al mover Salario Diario, Días Trabajados, Ajuste Directivo, Bonos o Descuentos
     window.actualizarPartida = (idx, campo, valor) => {
       const p = loteActivoEdit.partidas[idx];
+      const esERP = Boolean(loteActivoEdit.origen_erp);
       p[campo] = campo === "dias_trabajados" ? Math.max(0, Number(valor || 0)) : r2(valor);
 
-      calcularPartidaCompleta(p, true);
+      calcularPartidaCompleta(p, !esERP, esERP);
 
       const celdaSueldo = document.getElementById(`celda-sueldo-${idx}`);
       if (celdaSueldo) celdaSueldo.innerText = fmtMXN(p.sueldo_base);
@@ -1147,11 +1152,11 @@
       recalcularTotalesLote();
     };
 
-    // Permite ajuste fino manual sobre ISR o IMSS sin sobrescribirlo automáticamente
     window.actualizarPartidaManualImpuesto = (idx, campo, valor) => {
       const p = loteActivoEdit.partidas[idx];
+      const esERP = Boolean(loteActivoEdit.origen_erp);
       p[campo] = r2(valor);
-      calcularPartidaCompleta(p, false);
+      calcularPartidaCompleta(p, false, esERP);
 
       const celdaNeto = document.getElementById(`celda-neto-${idx}`);
       if (celdaNeto) celdaNeto.innerText = fmtMXN(p.neto_pagar);

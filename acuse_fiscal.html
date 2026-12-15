@@ -106,7 +106,7 @@
           <span class="text-[9px] uppercase font-bold text-slate-500 block">Tipo de Comprobante</span>
           <span id="view-tipo-comprobante" class="text-xs font-extrabold text-emerald-700 uppercase block">---</span>
           <div class="pt-1 border-t border-slate-200 flex justify-between text-[10px]">
-            <span class="text-slate-500">Serie / Folio Interno:</span>
+            <span class="text-slate-500">Folio Interno / Manual:</span>
             <strong id="view-serie-folio" class="text-slate-900">---</strong>
           </div>
           <div class="flex justify-between text-[10px]">
@@ -197,6 +197,7 @@
         <div class="text-[11px] font-mono space-y-1.5 max-w-md bg-slate-50 p-3.5 rounded-xl border border-slate-200 w-full">
           <p class="text-slate-700"><strong class="text-slate-950">Método de Pago:</strong> <span id="view-metodo-pago">---</span></p>
           <p class="text-slate-700"><strong class="text-slate-950">Forma de Pago:</strong> <span id="view-forma-pago">---</span></p>
+          <p id="row-ref-banco" class="hidden text-slate-700"><strong class="text-slate-950">Referencia / Banco:</strong> <span id="view-ref-banco" class="font-bold text-slate-950">---</span></p>
           <p class="text-slate-700"><strong class="text-slate-950">Moneda / T.C.:</strong> <span id="view-moneda">MXN - Peso Mexicano</span></p>
           <p class="text-slate-700"><strong class="text-slate-950">Estatus Operativo:</strong> <span id="view-estatus-operativo" class="font-bold text-emerald-700 uppercase">---</span></p>
           <div class="pt-1.5 mt-1.5 border-t border-slate-200 text-[10px] text-slate-500 space-y-0.5">
@@ -452,11 +453,13 @@
         subtotal = total >= iva ? r2(total - iva + descuento + retenciones) : total;
       }
 
-      // Folios y UUID
+      // Folios, UUID y campos informativos auxiliares
       const uuid = (fm.uuid || (d.folio && d.folio.length >= 30 ? d.folio : "") || d.uuid || d.folio || d.id).toUpperCase();
       const serie = fm.serie || d.serie || "";
-      const folioInterno = fm.folio || d.folio_interno || (d.folio && d.folio.length < 30 ? d.folio : "");
+      const folioManual = (d.folio_manual || fm.folio_manual || "").trim();
+      const folioInterno = folioManual || fm.folio || d.folio_interno || (d.folio && d.folio.length < 30 ? d.folio : "");
       const serieFolioLabel = (serie || folioInterno) ? `${serie}${serie && folioInterno ? "-" : ""}${folioInterno}` : "S/N";
+      const refBanco = (d.ref_banco || fm.ref_banco || "").trim();
 
       // Fechas completas
       const fechaEmisionRaw = fm.fecha_emision || d.issue_date || d.fecha || "--";
@@ -535,11 +538,20 @@
         `;
       }
 
-      // Método, Forma de pago, Moneda y Auditoría
+      // Método, Forma de pago, Referencia/Banco, Moneda y Auditoría
       const metodoRaw = String(fm.metodo_pago || d.metodo_pago || "PPD").trim();
       const formaRaw = String(fm.forma_pago || d.forma_pago || "99").trim();
       document.getElementById('view-metodo-pago').innerText = METODOS_PAGO_SAT[metodoRaw] || metodoRaw;
       document.getElementById('view-forma-pago').innerText = FORMAS_PAGO_SAT[formaRaw] || formaRaw;
+
+      const rowRefBanco = document.getElementById('row-ref-banco');
+      if (refBanco || isCxC) {
+        rowRefBanco.classList.remove('hidden');
+        document.getElementById('view-ref-banco').innerText = refBanco || "Sin referencia bancaria";
+      } else {
+        rowRefBanco.classList.add('hidden');
+      }
+
       document.getElementById('view-moneda').innerText = `${fm.moneda || "MXN"} ${fm.tipo_cambio ? `(T.C. ${fm.tipo_cambio})` : "- Peso Mexicano"}`;
 
       const statusMap = {

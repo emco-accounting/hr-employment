@@ -69,7 +69,7 @@
   </header>
 
   <!-- CUERPO PRINCIPAL -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-8 space-y-6 overflow-y-auto">
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-6 sm:p-8 space-y-6 overflow-y-auto">
 
     <!-- KPI ROW -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -98,7 +98,7 @@
         <div class="flex flex-wrap items-center gap-3">
           <div class="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
             <i class="ph ph-magnifying-glass text-slate-400"></i>
-            <input type="text" id="filter-search" oninput="renderTable()" placeholder="Buscar proveedor, folio, UUID..." class="bg-transparent text-white focus:outline-none text-xs w-56">
+            <input type="text" id="filter-search" oninput="renderTable()" placeholder="Buscar proveedor, folio, UUID..." class="bg-transparent text-white focus:outline-none text-xs w-64">
           </div>
 
           <select id="filter-status" onchange="renderTable()" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-slate-300 text-xs outline-none">
@@ -166,12 +166,13 @@
     </div>
 
     <!-- TABLA DE PASIVOS CXP -->
-    <div class="bg-slate-900/80 rounded-2xl border border-slate-800 overflow-hidden shadow-2xl backdrop-blur-sm">
+    <div class="bg-slate-900/80 rounded-2xl border border-slate-800 overflow-x-auto shadow-2xl backdrop-blur-sm">
       <table class="w-full text-left text-sm text-slate-300">
         <thead class="bg-slate-950/70 text-slate-400 font-mono border-b border-slate-800 text-[11px] uppercase tracking-wider">
           <tr>
             <th class="p-4">Folio / UUID</th>
             <th class="p-4">Proveedor / Emisor</th>
+            <th class="p-4">Folio</th>
             <th class="p-4">Vencimiento</th>
             <th class="p-4">Importe Neto</th>
             <th class="p-4">Comprobante</th>
@@ -180,7 +181,7 @@
           </tr>
         </thead>
         <tbody id="table-cxp" class="divide-y divide-slate-800/60 font-sans text-xs">
-          <tr><td colspan="7" class="p-8 text-center text-slate-500 font-mono">Cargando cuentas por pagar de HR Employment...</td></tr>
+          <tr><td colspan="8" class="p-8 text-center text-slate-500 font-mono">Cargando cuentas por pagar de HR Employment...</td></tr>
         </tbody>
       </table>
     </div>
@@ -228,7 +229,7 @@
         <input type="hidden" id="uploaded-doc-name" value="">
         <input type="hidden" id="raw-fiscal-data" value="">
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block uppercase tracking-wider text-slate-400 mb-1">Proveedor / Emisor</label>
             <input type="text" id="invoice-entity" placeholder="Razón Social o Nombre del Proveedor" required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-rose-500">
@@ -236,6 +237,10 @@
           <div>
             <label class="block uppercase tracking-wider text-slate-400 mb-1">Folio o UUID Fiscal</label>
             <input type="text" id="invoice-folio" placeholder="602B1C8B-..." required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-rose-500 font-mono uppercase">
+          </div>
+          <div>
+            <label class="block uppercase tracking-wider text-slate-400 mb-1">Folio (Manual / Interno)</label>
+            <input type="text" id="invoice-folio-manual" placeholder="Opcional (ej. F-0842)" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white outline-none focus:border-rose-500 font-mono uppercase">
           </div>
         </div>
 
@@ -389,6 +394,7 @@
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     };
+    const escapeAttr = (str) => String(str ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
     async function logAudit(action, details = {}, moduleSlug = "cxp") {
       try {
@@ -458,6 +464,38 @@
         renderTable();
       });
     }
+
+    window.guardarCampoInformativo = async (id, fieldName, inputEl) => {
+      const newVal = String(inputEl.value || "").trim();
+      const item = rawData.find(x => x.id === id);
+      if (!item) return;
+
+      const currentVal = String(item[fieldName] ?? item.fiscal_metadata?.[fieldName] ?? "").trim();
+      if (newVal === currentVal) return;
+
+      inputEl.classList.remove("border-slate-800", "border-emerald-500/60", "border-rose-500/60");
+      inputEl.classList.add("border-amber-500/60");
+
+      try {
+        await updateDoc(doc(db, "accounts_payable", id), {
+          [fieldName]: newVal,
+          [`fiscal_metadata.${fieldName}`]: newVal,
+          updated_at: serverTimestamp(),
+          updated_by: currentUser?.email || auth.currentUser?.email || "operador"
+        });
+        inputEl.classList.remove("border-amber-500/60");
+        inputEl.classList.add("border-emerald-500/60");
+        setTimeout(() => {
+          inputEl.classList.remove("border-emerald-500/60");
+          inputEl.classList.add("border-slate-800");
+        }, 1200);
+      } catch (err) {
+        console.error(`Error guardando ${fieldName}:`, err);
+        inputEl.classList.remove("border-amber-500/60");
+        inputEl.classList.add("border-rose-500/60");
+        alert("No se pudo guardar el dato informativo: " + err.message);
+      }
+    };
 
     window.setPresetPeriod = (preset) => {
       const now = new Date();
@@ -547,7 +585,8 @@
         if (search) {
           const f = (i.folio || '').toLowerCase().includes(search);
           const e = (i.entity_name || '').toLowerCase().includes(search);
-          if (!f && !e) return false;
+          const fm = (i.folio_manual || i.fiscal_metadata?.folio_manual || '').toLowerCase().includes(search);
+          if (!f && !e && !fm) return false;
         }
         return true;
       });
@@ -579,7 +618,7 @@
 
       const tbody = document.getElementById('table-cxp');
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-slate-500 font-mono text-xs">Sin registros de CxP con los criterios seleccionados.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="p-8 text-center text-slate-500 font-mono text-xs">Sin registros de CxP con los criterios seleccionados.</td></tr>';
         return;
       }
 
@@ -587,6 +626,7 @@
       filtered.forEach(i => {
         const isPaid = i.status === "PAID";
         const acuseUrl = `acuse_fiscal.html?id=${i.id}&col=accounts_payable&empresa=${COMPANY_ID}`;
+        const folioManualVal = escapeAttr(i.folio_manual ?? i.fiscal_metadata?.folio_manual ?? '');
         
         const docBtn = i.document_url
           ? `<div class="flex items-center gap-1.5">
@@ -618,13 +658,20 @@
 
         html += `
           <tr class="hover:bg-slate-800/40 transition">
-            <td class="p-4 font-mono font-bold text-white text-xs max-w-[150px] truncate" title="${i.folio}">${i.folio}</td>
+            <td class="p-4 font-mono font-bold text-white text-xs max-w-[140px] truncate" title="${i.folio}">${i.folio}</td>
             <td class="p-4 text-slate-200 font-medium">${i.entity_name}</td>
-            <td class="p-4 font-mono text-xs text-slate-400">${i.due_date || 'S/F'}</td>
-            <td class="p-4 font-mono text-white font-semibold">$${Number(i.total_amount || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+            <td class="p-3">
+              <input type="text" value="${folioManualVal}" placeholder="Capturar..."
+                onblur="guardarCampoInformativo('${i.id}', 'folio_manual', this)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
+                class="w-28 px-2.5 py-1.5 bg-slate-950/90 border border-slate-800 rounded-lg text-slate-100 font-mono text-xs outline-none focus:border-rose-500 transition"
+                title="Folio manual (guardado automático al salir o Enter)">
+            </td>
+            <td class="p-4 font-mono text-xs text-slate-400 whitespace-nowrap">${i.due_date || 'S/F'}</td>
+            <td class="p-4 font-mono text-white font-semibold whitespace-nowrap">$${Number(i.total_amount || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
             <td class="p-4">${docBtn}</td>
             <td class="p-4">${statusBadge}</td>
-            <td class="p-4 text-right space-x-1.5">
+            <td class="p-4 text-right space-x-1.5 whitespace-nowrap">
               ${actionBtn}
               <a href="${acuseUrl}" target="_blank" class="text-slate-400 hover:text-rose-400 p-1 inline-block" title="Imprimir o Descargar Acuse Contable"><i class="ph ph-printer text-base"></i></a>
               <button onclick="eliminarFactura('${i.id}')" class="text-slate-500 hover:text-rose-400 p-1 inline-block" title="Eliminar Registro y Anular Póliza Contable"><i class="ph ph-trash text-base"></i></button>
@@ -966,6 +1013,9 @@
           actualizarEstadoCuadreUI();
         }
         if (uuid) document.getElementById('invoice-folio').value = uuid;
+        if (folioComp && !document.getElementById('invoice-folio-manual').value) {
+          document.getElementById('invoice-folio-manual').value = `${serie ? serie + '-' : ''}${folioComp}`;
+        }
         if (nombreEmisor) document.getElementById('invoice-entity').value = nombreEmisor;
         if (fecha) {
           const fSolo = fecha.split('T')[0];
@@ -1166,6 +1216,9 @@ Devuelve JSON estricto con esta estructura:
           const prov = p.proveedor || p.rfc_emisor || "";
           if (prov) document.getElementById('invoice-entity').value = prov;
           if (p.folio) document.getElementById('invoice-folio').value = p.folio;
+          if (p.folio_interno && !document.getElementById('invoice-folio-manual').value) {
+            document.getElementById('invoice-folio-manual').value = `${p.serie ? p.serie + '-' : ''}${p.folio_interno}`;
+          }
           if (total > 0) {
             document.getElementById('invoice-subtotal').value = subtotal.toFixed(2);
             document.getElementById('invoice-descuento').value = descuento.toFixed(2);
@@ -1247,6 +1300,7 @@ Devuelve JSON estricto con esta estructura:
       const total = r2(document.getElementById('invoice-total').value);
       const folio = document.getElementById('invoice-folio').value.trim().toUpperCase();
       const entity = document.getElementById('invoice-entity').value.trim();
+      const folioManual = document.getElementById('invoice-folio-manual').value.trim();
       const cuentaGasto = document.getElementById('invoice-cuenta').value || "601.06";
       const issueDate = document.getElementById('invoice-issue-date').value;
       const dueDate = document.getElementById('invoice-date').value;
@@ -1266,7 +1320,7 @@ Devuelve JSON estricto con esta estructura:
       if (!fiscalObj) {
         fiscalObj = {
           uuid: folio,
-          folio: folio,
+          folio: folioManual || folio,
           fecha_emision: issueDate,
           nombre_emisor: entity,
           nombre_receptor: COMPANY_NAME,
@@ -1279,6 +1333,11 @@ Devuelve JSON estricto con esta estructura:
         };
       }
 
+      fiscalObj = {
+        ...fiscalObj,
+        folio_manual: folioManual
+      };
+
       const gastoNetoDeducible = r2(Math.max(0, subtotal - descuento));
 
       try {
@@ -1287,6 +1346,7 @@ Devuelve JSON estricto con esta estructura:
           company_name: COMPANY_NAME,
           entity_name: entity,
           folio: folio,
+          folio_manual: folioManual,
           cuenta_contable: cuentaGasto,
           subtotal: subtotal,
           descuento: descuento,
@@ -1329,7 +1389,7 @@ Devuelve JSON estricto con esta estructura:
           user_uid: auth.currentUser?.uid || "SYSTEM"
         });
 
-        await logAudit("INVOICE_CXP_CREATED", { doc_id: docRef.id, folio, entity, subtotal, descuento, iva, retenciones, total }, "cxp");
+        await logAudit("INVOICE_CXP_CREATED", { doc_id: docRef.id, folio, folio_manual: folioManual, entity, subtotal, descuento, iva, retenciones, total }, "cxp");
         toggleModalInvoice(false);
       } catch (err) {
         alert("Error al registrar pasivo: " + err.message);
@@ -1431,6 +1491,7 @@ Devuelve JSON estricto con esta estructura:
       const rows = rawData.map(i => ({
         "Folio/UUID": i.folio || '',
         "Proveedor": i.entity_name || '',
+        "Folio": i.folio_manual ?? i.fiscal_metadata?.folio_manual ?? '',
         "C.P. Emisor": i.fiscal_metadata?.cp_emisor || '',
         "Fecha Emisión": i.issue_date || '',
         "Vencimiento": i.due_date || '',
